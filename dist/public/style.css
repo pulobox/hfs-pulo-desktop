@@ -1,0 +1,461 @@
+/* 30秒觸發螢幕保護-「流影浮光 — 全主題通用自動測光＋圖片明暗微調版 v1.0」（四裝置參數基準＋Theme與圖片明暗自動微調） */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --pulo-overlay-opacity: 0.45;
+  --pulo-dark-overlay-opacity: 0.72;
+  --pulo-dark-opacity: 0.45;
+}
+
+html:not(.pulo-paused-mode),
+html:not(.pulo-paused-mode) body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  background-color: #000;
+}
+
+/* 關閉流影時，交還 html / body 原本底色給 Theme 或 HFS3 內建樣式 */
+html.pulo-paused-mode,
+html.pulo-paused-mode body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+}
+
+/* 自訂深色半透明瀏覽器捲軸樣式，搭配桌布背景 */
+html:not(.pulo-paused-mode) ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+html:not(.pulo-paused-mode) ::-webkit-scrollbar-track {
+  background: rgba(15, 17, 21, 0.45);
+}
+
+html:not(.pulo-paused-mode) ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 4px;
+}
+
+html:not(.pulo-paused-mode) ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.42);
+}
+
+.bg-layer {
+  position: fixed;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: cover;
+  opacity: 0;
+  transform: scale(1.08);
+  transition: opacity 2.5s ease-in-out, transform 2.5s ease-in-out;
+  z-index: 0;
+  pointer-events: none;
+}
+
+@media screen and (max-width: 768px) and (pointer: coarse) {
+  .bg-layer {
+    background-size: 100% 100%;
+    background-position: center center;
+  }
+}
+
+#bg-layer-1 {
+  opacity: 0;
+  transform: scale(1);
+}
+
+.bg-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, var(--pulo-overlay-opacity));
+  pointer-events: none;
+  z-index: 1;
+  transition: background-color 0.45s ease, opacity 0.35s ease;
+}
+
+.hfs-custom-dark-mode .bg-overlay {
+  background-color: rgba(0, 0, 0, var(--pulo-dark-overlay-opacity)) !important;
+}
+
+.hfs-custom-dark-mode #root,
+.hfs-custom-dark-mode .app,
+.hfs-custom-dark-mode main {
+  background-color: rgba(0, 0, 0, var(--pulo-dark-opacity)) !important;
+}
+
+html:not(.pulo-paused-mode) #root,
+html:not(.pulo-paused-mode) .app,
+html:not(.pulo-paused-mode) main {
+  position: relative;
+  min-height: 100vh;
+  background: transparent;
+  z-index: 2;
+}
+
+html.pulo-paused-mode #root,
+html.pulo-paused-mode .app,
+html.pulo-paused-mode main {
+  position: relative;
+  min-height: 100vh;
+  z-index: 2;
+}
+
+header, nav, .header, .navbar, .top-bar, [role="banner"], [role="navigation"] {
+  position: relative;
+  z-index: 10;
+}
+
+.pulo-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  padding: 16px;
+}
+
+.pulo-modal-card {
+  width: 100%;
+  max-width: 470px;
+  max-height: 86vh;
+  background: rgba(24, 26, 31, 0.95);
+  color: #f3f4f6;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.pulo-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.pulo-modal-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+
+.pulo-modal-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.pulo-modal-env {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pulo-presence-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.35;
+  background: rgba(59, 130, 246, 0.16);
+  color: #bfdbfe;
+  border: 1px solid rgba(96, 165, 250, 0.35);
+}
+
+.pulo-presence-chip.is-baseline {
+  background: rgba(148, 163, 184, 0.14);
+  color: #e2e8f0;
+  border-color: rgba(148, 163, 184, 0.32);
+}
+
+.pulo-presence-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34d399;
+  flex-shrink: 0;
+}
+
+.pulo-presence-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.35;
+  background: rgba(255, 255, 255, 0.08);
+  color: #9ca3af;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.pulo-modal-close {
+  background: transparent;
+  border: none;
+  color: #9ca3af;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.pulo-modal-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.pulo-modal-body {
+  padding: 14px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pulo-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  margin-top: 4px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border-left: 3px solid #60a5fa;
+}
+
+.pulo-group-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #e5e7eb;
+  letter-spacing: 0.2px;
+}
+
+.pulo-group-role {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.pulo-group-role.is-baseline {
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+
+.pulo-group-role.is-connected {
+  background: rgba(52, 211, 153, 0.16);
+  color: #6ee7b7;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+}
+
+.pulo-field-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+
+.pulo-field-row.pulo-field-active {
+  background: rgba(59, 130, 246, 0.12);
+  border-color: rgba(96, 165, 250, 0.35);
+}
+
+.pulo-field-label-wrap {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: #d1d5db;
+}
+
+.pulo-field-label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pulo-active-tag {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(59, 130, 246, 0.25);
+  color: #93c5fd;
+  border: 1px solid rgba(96, 165, 250, 0.4);
+}
+
+.pulo-field-badge {
+  font-family: monospace;
+  font-variant-numeric: tabular-nums;
+  background: rgba(255, 255, 255, 0.1);
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: #93c5fd;
+  font-size: 12px;
+}
+
+.pulo-field-number {
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 13px;
+}
+
+.pulo-field-range {
+  width: 100%;
+  accent-color: #60a5fa;
+  cursor: pointer;
+}
+
+.pulo-modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.pulo-btn {
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background 0.2s;
+}
+
+.pulo-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pulo-btn-secondary {
+  background: rgba(255, 255, 255, 0.1);
+  color: #e5e7eb;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.pulo-btn-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.pulo-btn-primary {
+  background: #2563eb;
+  color: #fff;
+}
+
+.pulo-btn-primary:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+/* 保護工具列按鈕與外掛按鈕組維持單排、不換行（不強制覆寫外層 header 結構） */
+header button,
+#menu-bar button,
+nav button,
+.pulo-menubar-host-row button {
+  white-space: nowrap !important;
+}
+
+.pulo-menubar-host-row {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+}
+
+/* 流影控制按鈕組：[ ◉ ] [ 流影 ] [ >> ] */
+.pulo-menubar-group {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px;
+  margin-left: 0 !important;
+  margin-right: 8px !important;
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+  vertical-align: middle;
+}
+
+.pulo-menubar-injected {
+  margin-left: 0 !important;
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+}
+
+.pulo-menubar-subbtn {
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+  min-width: auto !important;
+  font-size: 18px !important;
+  line-height: 1 !important;
+}
+
+/* ◉ 開啟狀態：綠色燈號 */
+.pulo-menubar-toggle-btn.is-running-active {
+  color: #22c55e !important;
+  border-color: rgba(34, 197, 94, 0.55) !important;
+  background-color: rgba(34, 197, 94, 0.16) !important;
+  text-shadow: 0 0 6px rgba(34, 197, 94, 0.55);
+}
+
+/* ◉ 關閉狀態：紅色燈號 */
+.pulo-menubar-toggle-btn.is-paused-active {
+  color: #ef4444 !important;
+  border-color: rgba(239, 68, 68, 0.65) !important;
+  background-color: rgba(239, 68, 68, 0.18) !important;
+  text-shadow: 0 0 6px rgba(239, 68, 68, 0.55);
+}
+
+/* 當流影關閉時，自動隱藏流影設定按鈕與 >> 下一張按鈕 */
+#pulo-menubar-btn.is-hidden-when-paused,
+.pulo-menubar-next-btn.is-hidden-when-paused {
+  display: none !important;
+}
+
+/* 暫停流影模式：平滑淡出桌布與黑紗（2.5s 與 changeWallpaper 同步），尾聲再隱藏元素避免瞬間跳變 */
+html.pulo-paused-mode .bg-layer {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transition: opacity 2.5s ease-in-out, transform 2.5s ease-in-out, visibility 0s linear 2.5s !important;
+}
+
+html.pulo-paused-mode .bg-overlay {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transition: opacity 2.5s ease-in-out, background-color 2.5s ease-in-out, visibility 0s linear 2.5s !important;
+}
+
+/* 將顯示目錄／檔案數量的文字推到最右側，不改變上方列高度 */
+.pulo-dir-stats-right {
+  margin-left: auto !important;
+  padding-left: 12px;
+  white-space: nowrap !important;
+  text-align: right;
+  line-height: inherit;
+}
