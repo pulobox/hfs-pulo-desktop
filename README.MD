@@ -14,7 +14,7 @@
 
 ## 繁體中文
 
-專為 **HFS 3 (HTTP File Server 3)** 設計的全主題通用動態背景與智慧測光插件套件（版本皆為 **v1.0**）。本套件包含兩款可互連切換、共用全主題自動測光與管理員即時調參引擎的桌布插件：
+專為 **HFS 3 (HTTP File Server 3)** 設計的全主題通用動態背景與智慧測光插件套件（版本皆為 **v2.0**）。本套件包含兩款可互連切換、共用全主題自動測光與管理員即時調參引擎的桌布插件：
 
 1. **`pulo-desktop`（流影浮光・閒置動態輪播桌布引擎）**：於頁面閒置達設定秒數後自動隨機交叉淡入輪播桌布，支援數字編號批次探測、記憶體快取上限管理，並整合圖片亮度微調。
 2. **`pulo-1day-1pic`（一日一圖 1\~31 日・日期對應桌布引擎）**：依每月日期（`1`～`31` 號）自動對應顯示 `1.webp`～`31.webp`，跨午夜自動換日，若當日缺圖則自動向前順延遞補。
@@ -89,7 +89,7 @@ hfs/
 
 - **`◉` 啟停燈號**：開啟（綠色）或暫停（紅色）桌布與暗化遮罩，並還原原本使用的 Theme 或 HFS 內建底色；暫停狀態會持久化保存。
 - **`流影` / `日影` 調參按鈕（僅限管理員）**：開啟調參面板，支援拖曳滑桿或輸入數值即時預覽、點擊「還原已儲存設定」或「儲存為全站設定」寫入 HFS 3 後台設定；`pulo-1day-1pic` 面板內另提供「下一日」與「今日」預覽切換。
-- **`>>>` 下一張按鈕**：在 `pulo-desktop` 中可隨機切換下一張桌布；在 `pulo-1day-1pic` 中可預覽下一日桌布（流影暫停時會顯示為灰色並維持鎖定）。
+- **`>>>` 下一張按鈕**：在 `pulo-desktop` 中可隨機切換下一張桌布；在 `pulo-1day-1pic` 中可預覽下一日桌布（流影暫停時會顯示為灰色並維持鎖定）。已改為隠藏。
 
 ### 常見問題 (FAQ)
 
@@ -120,7 +120,7 @@ A：看不到。設定儲存 API、`presence` 心跳同步與調參面板皆會�
 
 ## English
 
-Dual-mode smart wallpaper and auto-exposure plugins for **HFS 3 (HTTP File Server 3)** (both at **v1.0**). This suite includes two interconnected plugins that share theme luminance detection, per-device profiles, and an admin live-tuning modal:
+Dual-mode smart wallpaper and auto-exposure plugins for **HFS 3 (HTTP File Server 3)** (both at **v2.0**). This suite includes two interconnected plugins that share theme luminance detection, per-device profiles, and an admin live-tuning modal:
 
 1. **`pulo-desktop` (Idle Slideshow Wallpaper Engine)**: Starts smooth crossfade wallpaper slideshows after a configured idle timeout, with numbered image discovery, per-device memory cache limits, and image brightness adjustment.
 2. **`pulo-1day-1pic` (One-Pic-Per-Day 1–31 Date Wallpaper Engine)**: Maps the current day of the month (`1`–`31`) to `1.webp`–`31.webp`, automatically switches at midnight, and falls back to earlier days if a day's image is missing.
@@ -200,7 +200,7 @@ The top toolbar injects a control group (`[ ◉ ] [ 流影/日影 ] [ >> ]`) nex
 
 - **`◉` Toggle Indicator**: Toggles the wallpaper and dimming layers on (green) or off (red) while restoring the underlying theme or HFS background; pause state is persisted.
 - **`流影` / `日影` Tuning Button (Admin Only)**: Opens the tuning modal for real-time slider/number preview, resetting to saved settings, or saving globally to HFS 3 (`pulo-1day-1pic` also includes "Next" and "Today" preview buttons).
-- **`>>>` Next Button**: Switches to the next random wallpaper in `pulo-desktop` or previews the next day in `pulo-1day-1pic` (grayed out and disabled while paused).
+- **`>>>` Next Button**: Switches to the next random wallpaper in `pulo-desktop` or previews the next day in `pulo-1day-1pic` (grayed out and disabled while paused).Changed to hidden.
 
 ### FAQ
 
