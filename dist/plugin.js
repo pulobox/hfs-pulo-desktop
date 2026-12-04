@@ -16,7 +16,7 @@
 exports.description = "pulo-desktop（流影浮光・閒置動態輪播桌布引擎 v1.0）（四裝置參數基準＋Theme與圖片明暗自動微調）"
 exports.version = 1.0
 exports.apiRequired = 9.6
-
+exports.repo = "pulobox/hfs-pulo-desktop"
 exports.config = {
     // 全站共用參數
     idleTimeout: {
