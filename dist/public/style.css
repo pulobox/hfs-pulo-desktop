@@ -1,4 +1,4 @@
-/* 30秒觸發螢幕保護-「流影浮光 — 全主題通用自動測光＋圖片明暗微調版 v1.0」（四裝置參數基準＋Theme與圖片明暗自動微調） */
+/* 30秒觸發螢幕保護-「流影浮光 — 全主題通用自動測光＋圖片明暗微調版 v2.0」（四裝置參數基準＋Theme與圖片明暗自動微調） */
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -376,18 +376,10 @@ header, nav, .header, .navbar, .top-bar, [role="banner"], [role="navigation"] {
   background: #1d4ed8;
 }
 
-/* 保護工具列按鈕與外掛按鈕組維持單排、不換行（不強制覆寫外層 header 結構） */
-header button,
-#menu-bar button,
-nav button,
-.pulo-menubar-host-row button {
+/* 僅保護外掛本身的按鈕組維持單排、不換行；上方麵包屑與按鈕完全交給 HFS3 原始排版 */
+.pulo-menubar-group,
+.pulo-menubar-group button {
   white-space: nowrap !important;
-}
-
-.pulo-menubar-host-row {
-  display: flex !important;
-  flex-wrap: nowrap !important;
-  align-items: center !important;
 }
 
 /* 流影控制按鈕組：[ ◉ ] [ 流影 ] [ >> ] */
@@ -396,7 +388,7 @@ nav button,
   align-items: center !important;
   gap: 3px;
   margin-left: 0 !important;
-  margin-right: 8px !important;
+  margin-right: 6px !important;
   flex-shrink: 0 !important;
   white-space: nowrap !important;
   vertical-align: middle;
@@ -449,13 +441,4 @@ html.pulo-paused-mode .bg-overlay {
   opacity: 0 !important;
   visibility: hidden !important;
   transition: opacity 2.5s ease-in-out, background-color 2.5s ease-in-out, visibility 0s linear 2.5s !important;
-}
-
-/* 將顯示目錄／檔案數量的文字推到最右側，不改變上方列高度 */
-.pulo-dir-stats-right {
-  margin-left: auto !important;
-  padding-left: 12px;
-  white-space: nowrap !important;
-  text-align: right;
-  line-height: inherit;
 }
