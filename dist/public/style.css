@@ -392,6 +392,18 @@ header, nav, .header, .navbar, .top-bar, [role="banner"], [role="navigation"] {
   flex-shrink: 0 !important;
   white-space: nowrap !important;
   vertical-align: middle;
+  position: relative;
+  z-index: 30;
+  touch-action: manipulation;
+}
+
+.pulo-menubar-group button,
+.pulo-menubar-toggle-btn {
+  touch-action: manipulation;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .pulo-menubar-injected {
@@ -408,20 +420,30 @@ header, nav, .header, .navbar, .top-bar, [role="banner"], [role="navigation"] {
   line-height: 1 !important;
 }
 
-/* ◉ 開啟狀態：綠色燈號 */
+/* ◉ 開啟狀態：綠色燈號（含 :hover / :focus / :active 覆蓋手機觸控殘留） */
+#pulo-menubar-stop-btn.is-running-active,
+#pulo-menubar-stop-btn.is-running-active:hover,
+#pulo-menubar-stop-btn.is-running-active:focus,
+#pulo-menubar-stop-btn.is-running-active:active,
 .pulo-menubar-toggle-btn.is-running-active {
   color: #22c55e !important;
   border-color: rgba(34, 197, 94, 0.55) !important;
   background-color: rgba(34, 197, 94, 0.16) !important;
-  text-shadow: 0 0 6px rgba(34, 197, 94, 0.55);
+  text-shadow: 0 0 6px rgba(34, 197, 94, 0.55) !important;
+  font-variant-emoji: text !important;
 }
 
-/* ◉ 關閉狀態：紅色燈號 */
+/* ◉ 關閉狀態：紅色燈號（含 :hover / :focus / :active 覆蓋手機觸控殘留） */
+#pulo-menubar-stop-btn.is-paused-active,
+#pulo-menubar-stop-btn.is-paused-active:hover,
+#pulo-menubar-stop-btn.is-paused-active:focus,
+#pulo-menubar-stop-btn.is-paused-active:active,
 .pulo-menubar-toggle-btn.is-paused-active {
   color: #ef4444 !important;
   border-color: rgba(239, 68, 68, 0.65) !important;
   background-color: rgba(239, 68, 68, 0.18) !important;
-  text-shadow: 0 0 6px rgba(239, 68, 68, 0.55);
+  text-shadow: 0 0 6px rgba(239, 68, 68, 0.55) !important;
+  font-variant-emoji: text !important;
 }
 
 /* 當流影關閉時，自動隱藏流影設定按鈕與 >> 下一張按鈕 */
