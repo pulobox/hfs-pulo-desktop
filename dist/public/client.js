@@ -26,7 +26,13 @@
   const DEVICE_TTL_MS = 20000;
   const CLIENT_INSTANCE_ID = 'pulo_inst_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
   const VALID_CATS = ['desktop', 'phone', 'tablet', 'tv'];
-  const PRESENCE_ENDPOINT = '/plugins/pulo-desktop/presence';
+  function getHfsPrefixUrl() {
+    if (window.HFS && typeof window.HFS.prefixUrl === 'string') {
+      return window.HFS.prefixUrl.replace(/\/+$/, '');
+    }
+    return '';
+  }
+  const PRESENCE_ENDPOINT = `${getHfsPrefixUrl()}/plugins/pulo-desktop/presence`;
 
   function readPersistedPausedState() {
     try {
@@ -208,7 +214,6 @@
     return 'en';
   }
 
-  // 集中宣告狀態變數，避免初始化順序依賴風險
   let currentLang = detectCurrentLang();
   const t = () => I18N[currentLang] || I18N.en;
 
@@ -347,7 +352,7 @@
     if (isIPadUa || isAndroidTabletUa) {
       return 'tablet';
     }
-    if ((hasTouch || isCoarsePointer) && maxScreenSide <= 1500 && maxViewportSide <= 1500) {
+    if (uaDataMobile !== false && (hasTouch || isCoarsePointer) && maxScreenSide <= 1500 && maxViewportSide <= 1500) {
       return 'tablet';
     }
     return 'desktop';
@@ -361,6 +366,21 @@
     const h = window.innerHeight || document.documentElement.clientHeight || 0;
     return w >= h;
   };
+
+  function getLandscapeDisplayUrl(item) {
+    if (!item) return '';
+    if (item.landscapeUrl) return item.landscapeUrl;
+    if (item.rotatedBlobUrl) return item.rotatedBlobUrl;
+    return item.url || '';
+  }
+
+  function resolveWallpaperUrlForViewport(item) {
+    if (!item) return '';
+    if (shouldRotatePortraitImage()) {
+      return getLandscapeDisplayUrl(item);
+    }
+    return item.url || '';
+  }
 
   function getActiveDeviceProfile(cfg) {
     const cat = detectDeviceCategory();
@@ -466,7 +486,15 @@
   }
 
   let hfsCfg = readMergedConfig();
-  let folder = hfsCfg.folder || '/~/plugins/pulo-desktop/images/';
+  function resolvePluginFolderUrl(rawFolder) {
+    const prefix = getHfsPrefixUrl();
+    const base = rawFolder || '/~/plugins/pulo-desktop/images/';
+    if (prefix && base.startsWith('/') && !base.startsWith(prefix + '/')) {
+      return prefix + base;
+    }
+    return base;
+  }
+  let folder = resolvePluginFolderUrl(hfsCfg.folder);
   let ext = hfsCfg.ext || '.webp';
 
   let intervalTime = 5000;
@@ -616,7 +644,7 @@
   function syncConfigFromHfs(reMeasure = false) {
     if (!window.__puloDesktopActive) return;
     hfsCfg = readMergedConfig();
-    if (hfsCfg.folder) folder = hfsCfg.folder;
+    if (hfsCfg.folder) folder = resolvePluginFolderUrl(hfsCfg.folder);
     if (hfsCfg.ext) ext = hfsCfg.ext;
 
     const rawInterval = getNum(hfsCfg.intervalTime, 5);
@@ -645,6 +673,7 @@
   }
 
   syncConfigFromHfs(false);
+  setTimeout(startGlobalPluginSwitchWatcher, 100);
 
   function parseRgbaColor(colorStr) {
     if (!colorStr || colorStr === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
@@ -866,15 +895,19 @@
         let rotatedBlobUrl = null;
         let luminance = null;
 
-        if (allowRotate && isPortrait) {
+        let landscapeUrl = !isPortrait ? imgUrl : null;
+        if (isPortrait) {
           try {
             rotatedBlobUrl = await createRotatedImageBlobUrl(img);
+            if (rotatedBlobUrl) {
+              landscapeUrl = rotatedBlobUrl;
+            }
           } catch (e) {
             console.warn(`圖片 ${imgUrl} 旋轉處理失敗:`, e);
           }
         }
 
-        if (rotatedBlobUrl) {
+        if (allowRotate && rotatedBlobUrl) {
           luminance = await measureUrlLuminance(rotatedBlobUrl);
         }
         if (typeof luminance !== 'number') {
@@ -885,6 +918,7 @@
           num: num,
           url: imgUrl,
           rotatedBlobUrl: rotatedBlobUrl,
+          landscapeUrl: landscapeUrl,
           luminance: luminance
         };
         saveToMemoryCache(item);
@@ -926,24 +960,33 @@
     const item = imageCache.get(currentNum);
     const allowRotate = shouldRotatePortraitImage();
 
-    if (allowRotate && !item.rotatedBlobUrl) {
+    if (allowRotate && !item.landscapeUrl && !item.rotatedBlobUrl) {
       const img = new Image();
       img.onload = async () => {
         if (!window.__puloDesktopActive || !layer1 || !layer2) return;
         if (img.naturalHeight > img.naturalWidth) {
           item.rotatedBlobUrl = await createRotatedImageBlobUrl(img);
-          const currentEl = activeLayer === 0 ? layer1 : layer2;
-          const useRotated = shouldRotatePortraitImage() && item.rotatedBlobUrl;
-          currentEl.style.backgroundImage = `url('${useRotated ? item.rotatedBlobUrl : item.url}')`;
-          await applyCurrentWallpaperLuminance(item);
+          if (item.rotatedBlobUrl) {
+            item.landscapeUrl = item.rotatedBlobUrl;
+          }
+        } else {
+          item.landscapeUrl = item.url;
         }
+        const currentEl = activeLayer === 0 ? layer1 : layer2;
+        const nextUrl = resolveWallpaperUrlForViewport(item);
+        if (nextUrl) {
+          currentEl.style.backgroundImage = `url('${nextUrl}')`;
+        }
+        await applyCurrentWallpaperLuminance(item);
       };
       img.src = item.url;
     }
 
-    const targetUrl = (allowRotate && item.rotatedBlobUrl) || item.url;
+    const targetUrl = resolveWallpaperUrlForViewport(item);
     const currentEl = activeLayer === 0 ? layer1 : layer2;
-    currentEl.style.backgroundImage = `url('${targetUrl}')`;
+    if (targetUrl) {
+      currentEl.style.backgroundImage = `url('${targetUrl}')`;
+    }
     await applyCurrentWallpaperLuminance(item);
   }
 
@@ -967,12 +1010,17 @@
       }
 
       const allowRotate = shouldRotatePortraitImage();
-      if (allowRotate && !item.rotatedBlobUrl) {
+      if (allowRotate && !item.landscapeUrl && !item.rotatedBlobUrl) {
         const img = new Image();
         await new Promise((resolve) => {
           img.onload = async () => {
             if (img.naturalHeight > img.naturalWidth) {
               item.rotatedBlobUrl = await createRotatedImageBlobUrl(img);
+              if (item.rotatedBlobUrl) {
+                item.landscapeUrl = item.rotatedBlobUrl;
+              }
+            } else {
+              item.landscapeUrl = item.url;
             }
             resolve();
           };
@@ -985,7 +1033,7 @@
         return;
       }
 
-      const targetUrl = (allowRotate && item.rotatedBlobUrl) || item.url;
+      const targetUrl = resolveWallpaperUrlForViewport(item);
       const currentEl = activeLayer === 0 ? layer1 : layer2;
       const nextEl = activeLayer === 0 ? layer2 : layer1;
 
@@ -1229,19 +1277,42 @@
   }
 
   function buildPresenceChipsHtml(dict, connectedCategories, connectedDevices) {
-    const usersByCat = buildUsersByCategoryMap(connectedDevices);
     const orderedCats = [];
     for (const cat of ['desktop', 'phone', 'tablet', 'tv']) {
       if (connectedCategories.includes(cat)) {
         orderedCats.push(cat);
       }
     }
-    const onlineCount = connectedDevices.length > 0 ? connectedDevices.length : orderedCats.length;
-    const chips = orderedCats.map(cat => {
-      const isBaseline = cat === 'desktop';
-      const chipText = formatDeviceBadge(dict, cat, usersByCat);
-      return `<span class="pulo-presence-chip ${isBaseline ? 'is-baseline' : 'is-remote'}"><span class="pulo-presence-dot"></span><span>${chipText}</span></span>`;
-    });
+
+    const deviceLabelMap = {
+      phone: dict.envMobile,
+      tablet: dict.envTablet,
+      tv: dict.envTv,
+      desktop: dict.envDesktop
+    };
+
+    const chips = [];
+    if (Array.isArray(connectedDevices) && connectedDevices.length > 0) {
+      for (const dev of connectedDevices) {
+        if (!dev || !VALID_CATS.includes(dev.category)) continue;
+        const uname = String(dev.username || '').trim();
+        const baseDeviceName = deviceLabelMap[dev.category] || dict.envDesktop;
+        const chipText = uname ? `${uname} · ${baseDeviceName}` : baseDeviceName;
+        const isBaseline = dev.category === 'desktop';
+        chips.push(`<span class="pulo-presence-chip ${isBaseline ? 'is-baseline' : 'is-remote'}"><span class="pulo-presence-dot"></span><span>${chipText}</span></span>`);
+      }
+    } else {
+      const usersByCat = buildUsersByCategoryMap(connectedDevices);
+      for (const cat of orderedCats) {
+        const isBaseline = cat === 'desktop';
+        const chipText = formatDeviceBadge(dict, cat, usersByCat);
+        chips.push(`<span class="pulo-presence-chip ${isBaseline ? 'is-baseline' : 'is-remote'}"><span class="pulo-presence-dot"></span><span>${chipText}</span></span>`);
+      }
+    }
+
+    const onlineCount = (Array.isArray(connectedDevices) && connectedDevices.length > 0)
+      ? connectedDevices.length
+      : orderedCats.length;
     chips.push(`<span class="pulo-presence-count">${dict.onlineCount(onlineCount)}</span>`);
     return chips.join('');
   }
@@ -1474,18 +1545,23 @@
     if (scope === 'all') return true;
     const cat = detectDeviceCategory();
     const isAutoDark = !hasNativeDarkTheme;
-    if (scope === 'desktop-all') return cat === 'desktop';
-    if (scope === 'desktop-native') return cat === 'desktop' && !isAutoDark;
-    if (scope === 'desktop-auto') return cat === 'desktop' && isAutoDark;
-    if (scope === 'phone-all') return cat === 'phone';
-    if (scope === 'phone-native') return cat === 'phone' && !isAutoDark;
-    if (scope === 'phone-auto') return cat === 'phone' && isAutoDark;
-    if (scope === 'tablet-all') return cat === 'tablet';
-    if (scope === 'tablet-native') return cat === 'tablet' && !isAutoDark;
-    if (scope === 'tablet-auto') return cat === 'tablet' && isAutoDark;
-    if (scope === 'tv-all') return cat === 'tv';
-    if (scope === 'tv-native') return cat === 'tv' && !isAutoDark;
-    if (scope === 'tv-auto') return cat === 'tv' && isAutoDark;
+    const { devices: connectedDevices } = getActiveConnectedState();
+    const hasConnectedCat = (targetCat) =>
+      cat === targetCat ||
+      (Array.isArray(connectedDevices) && connectedDevices.some(d => d && d.category === targetCat));
+
+    if (scope === 'desktop-all') return hasConnectedCat('desktop');
+    if (scope === 'desktop-native') return hasConnectedCat('desktop') && !isAutoDark;
+    if (scope === 'desktop-auto') return hasConnectedCat('desktop') && isAutoDark;
+    if (scope === 'phone-all') return hasConnectedCat('phone');
+    if (scope === 'phone-native') return hasConnectedCat('phone') && !isAutoDark;
+    if (scope === 'phone-auto') return hasConnectedCat('phone') && isAutoDark;
+    if (scope === 'tablet-all') return hasConnectedCat('tablet');
+    if (scope === 'tablet-native') return hasConnectedCat('tablet') && !isAutoDark;
+    if (scope === 'tablet-auto') return hasConnectedCat('tablet') && isAutoDark;
+    if (scope === 'tv-all') return hasConnectedCat('tv');
+    if (scope === 'tv-native') return hasConnectedCat('tv') && !isAutoDark;
+    if (scope === 'tv-auto') return hasConnectedCat('tv') && isAutoDark;
     return false;
   }
 
@@ -1498,7 +1574,6 @@
     resetIdleTimer();
   }
 
-  // 局部更新在線裝置標籤與現有群組標題，避免重整整個視窗而洗掉未儲存輸入
   function refreshSettingsModalContent() {
     if (!window.__puloDesktopActive || !hasAdminPermission()) return;
     const backdrop = document.getElementById('pulo-settings-backdrop');
@@ -1527,7 +1602,6 @@
       }
     });
 
-    // 僅在「已連線裝置類型清單本身增減」時才需要重排欄位區塊（且先保留當前表單值）
     if (prevCategoriesPart !== nextCategoriesPart) {
       const draftValues = {};
       backdrop.querySelectorAll('[data-param-key]').forEach(inputEl => {
@@ -1874,14 +1948,82 @@
     return btn.parentElement;
   }
 
-  // 直接固定插入在容器最開頭，避免每次 DOM 變動都重新計算座標與搬移造成抖動
   function placePluginBtnInNavRow(groupEl, anchorBtn) {
     if (!groupEl || !anchorBtn) return;
     const rowContainer = findRowContainerForButton(anchorBtn) || anchorBtn.parentElement;
     if (!rowContainer) return;
 
-    if (groupEl.parentElement !== rowContainer || rowContainer.firstElementChild !== groupEl) {
+    let insertBeforeTarget = anchorBtn;
+    while (insertBeforeTarget.parentElement && insertBeforeTarget.parentElement !== rowContainer) {
+      insertBeforeTarget = insertBeforeTarget.parentElement;
+    }
+
+    if (insertBeforeTarget && insertBeforeTarget.parentElement === rowContainer) {
+      if (groupEl.parentElement !== rowContainer || groupEl.nextElementSibling !== insertBeforeTarget) {
+        rowContainer.insertBefore(groupEl, insertBeforeTarget);
+      }
+    } else if (groupEl.parentElement !== rowContainer || rowContainer.firstElementChild !== groupEl) {
       rowContainer.insertAdjacentElement('afterbegin', groupEl);
+    }
+  }
+
+  function applyStopButtonVisual(stopBtn) {
+    if (!stopBtn) return;
+    if (stopBtn.textContent !== '◉') stopBtn.textContent = '◉';
+    stopBtn.classList.toggle('is-paused-active', isWallpaperPaused);
+    stopBtn.classList.toggle('is-running-active', !isWallpaperPaused);
+    stopBtn.setAttribute('aria-pressed', String(!isWallpaperPaused));
+
+    if (isWallpaperPaused) {
+      stopBtn.style.setProperty('color', '#ef4444', 'important');
+      stopBtn.style.setProperty('border-color', 'rgba(239, 68, 68, 0.65)', 'important');
+      stopBtn.style.setProperty('background-color', 'rgba(239, 68, 68, 0.18)', 'important');
+      stopBtn.style.setProperty('text-shadow', '0 0 6px rgba(239, 68, 68, 0.55)', 'important');
+    } else {
+      stopBtn.style.setProperty('color', '#22c55e', 'important');
+      stopBtn.style.setProperty('border-color', 'rgba(34, 197, 94, 0.55)', 'important');
+      stopBtn.style.setProperty('background-color', 'rgba(34, 197, 94, 0.16)', 'important');
+      stopBtn.style.setProperty('text-shadow', '0 0 6px rgba(34, 197, 94, 0.55)', 'important');
+    }
+    stopBtn.style.setProperty('font-variant-emoji', 'text', 'important');
+  }
+
+  let lastStopToggleAt = 0;
+  function handleStopToggleTrigger(e) {
+    if (e) {
+      if (e.type === 'pointerup' && e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    const now = Date.now();
+    if (now - lastStopToggleAt < 280) return;
+    lastStopToggleAt = now;
+
+    const btn = document.getElementById('pulo-menubar-stop-btn');
+    if (btn && typeof btn.blur === 'function') {
+      btn.blur();
+    }
+    setWallpaperPausedState(!isWallpaperPaused);
+  }
+
+  function bindStopToggleHandler(btn) {
+    if (!btn || btn.dataset.puloToggleBound === '1') return;
+    btn.dataset.puloToggleBound = '1';
+    if (window.PointerEvent) {
+      btn.addEventListener('pointerup', handleStopToggleTrigger);
+    } else {
+      btn.addEventListener('touchend', handleStopToggleTrigger, { passive: false });
+    }
+    btn.addEventListener('click', handleStopToggleTrigger);
+  }
+
+  function syncPausedStateFromStorage() {
+    if (!window.__puloDesktopActive) return;
+    const persisted = readPersistedPausedState();
+    if (persisted !== isWallpaperPaused) {
+      setWallpaperPausedState(persisted);
+    } else {
+      syncMenuBarButton();
     }
   }
 
@@ -1930,12 +2072,10 @@
       const nextBtn = primaryGroup.querySelector('#pulo-menubar-next-btn');
 
       if (stopBtn) {
-        if (stopBtn.textContent !== '◉') stopBtn.textContent = '◉';
         const nextStopTitle = isWallpaperPaused ? dict.pauseActiveTooltip : dict.pauseTooltip;
         if (stopBtn.title !== nextStopTitle) stopBtn.title = nextStopTitle;
-        stopBtn.classList.toggle('is-paused-active', isWallpaperPaused);
-        stopBtn.classList.toggle('is-running-active', !isWallpaperPaused);
-        stopBtn.setAttribute('aria-pressed', String(!isWallpaperPaused));
+        applyStopButtonVisual(stopBtn);
+        bindStopToggleHandler(stopBtn);
       }
 
       if (isAdmin) {
@@ -1984,12 +2124,9 @@
     stopBtn.id = 'pulo-menubar-stop-btn';
     stopBtn.type = 'button';
     stopBtn.className = (refBtnClass ? refBtnClass + ' ' : '') + 'pulo-menubar-injected pulo-menubar-subbtn pulo-menubar-toggle-btn ' + (isWallpaperPaused ? 'is-paused-active' : 'is-running-active');
-    stopBtn.textContent = '◉';
-    stopBtn.setAttribute('aria-pressed', String(!isWallpaperPaused));
     stopBtn.title = isWallpaperPaused ? dict.pauseActiveTooltip : dict.pauseTooltip;
-    stopBtn.onclick = () => {
-      setWallpaperPausedState(!isWallpaperPaused);
-    };
+    applyStopButtonVisual(stopBtn);
+    bindStopToggleHandler(stopBtn);
 
     group.appendChild(stopBtn);
 
@@ -2076,7 +2213,6 @@
   let menuWatchTimer = null;
   const menuDomObserver = new MutationObserver((mutations) => {
     if (!window.__puloDesktopActive) return;
-    // 忽略僅由本外掛按鈕自身修改所觸發的 DOM 變動，杜絕迴圈重繪與抖動
     const isSelfOnly = mutations.every(m => {
       const target = m.target && m.target.nodeType === 1 ? m.target : m.target && m.target.parentElement;
       return target && (target.id === 'pulo-menubar-group' || Boolean(target.closest && target.closest('#pulo-menubar-group')));
@@ -2109,70 +2245,247 @@
     });
   }
 
-  function buildPluginSwitchSignature(data) {
-    if (!data || typeof data !== 'object') return '';
-    return JSON.stringify({
-      activePlugin: data.activePlugin || '',
-      enabledPlugins: Array.isArray(data.enabledPlugins) ? data.enabledPlugins : []
-    });
-  }
+  let lastKnownEnabledListJson = null;
+  let globalSwitchTimer = null;
+  let isGlobalSwitchReloading = false;
+  const SWITCH_STATE_STORAGE_KEY = 'pulo_last_enabled_plugins_v1';
 
-  async function checkPluginAndConfigUpdates() {
-    if (!window.__puloDesktopActive || isPluginReloading || document.hidden) return;
-    if (!window.HFS || typeof window.HFS.customRestCall !== 'function') return;
-
+  function readSavedEnabledPluginsJson() {
     try {
-      const res = await window.HFS.customRestCall('getState');
-      if (!window.__puloDesktopActive || !res || typeof res !== 'object') return;
-
-      const nextSwitchSig = buildPluginSwitchSignature(res);
-      if (nextSwitchSig) {
-        if (pluginSwitchSignature === null) {
-          pluginSwitchSignature = nextSwitchSig;
-        } else if (nextSwitchSig !== pluginSwitchSignature) {
-          isPluginReloading = true;
-          if (pluginWatchTimer) {
-            clearInterval(pluginWatchTimer);
-            pluginWatchTimer = null;
-          }
-          window.location.reload();
-          return;
-        }
-      }
-
-      if (res.config && typeof res.config === 'object') {
-        const nextCfgSig = buildConfigSignature(res.config);
-        if (configSignature === null) {
-          configSignature = nextCfgSig;
-        } else if (nextCfgSig !== configSignature) {
-          configSignature = nextCfgSig;
-          if (document.getElementById('pulo-settings-backdrop')) {
-            pendingRemoteConfig = res.config;
-          } else {
-            applyRemoteConfigNow(res.config);
-          }
+      const raw = sessionStorage.getItem(SWITCH_STATE_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          return JSON.stringify(parsed.map(String).sort());
         }
       }
     } catch (e) {}
+    return null;
   }
 
-  function startPluginAndConfigWatcher() {
-    if (pluginWatchTimer) return;
-    checkPluginAndConfigUpdates();
-    pluginWatchTimer = setInterval(checkPluginAndConfigUpdates, 2000);
+  function writeSavedEnabledPluginsJson(list) {
+    if (!Array.isArray(list)) return null;
+    const norm = JSON.stringify(list.map(String).sort());
+    try {
+      sessionStorage.setItem(SWITCH_STATE_STORAGE_KEY, JSON.stringify(list.map(String).sort()));
+    } catch (e) {}
+    return norm;
+  }
+
+  async function probePluginReachable(pluginName) {
+    if (typeof fetch !== 'function') return null;
+    try {
+      const prefix = getHfsPrefixUrl();
+      const resp = await fetch(`${prefix}/plugins/${encodeURIComponent(pluginName)}/client.js?_=${Date.now()}`, {
+        method: 'HEAD',
+        cache: 'no-store',
+        credentials: 'same-origin'
+      });
+      return Boolean(resp && resp.ok);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function syncConfigFromStatePayload(cfg) {
+    if (!window.__puloDesktopActive || !cfg || typeof cfg !== 'object') return;
+    const nextCfgSig = buildConfigSignature(cfg);
+    if (configSignature === null) {
+      configSignature = nextCfgSig;
+    } else if (nextCfgSig !== configSignature) {
+      configSignature = nextCfgSig;
+      if (document.getElementById('pulo-settings-backdrop')) {
+        pendingRemoteConfig = cfg;
+      } else {
+        applyRemoteConfigNow(cfg);
+      }
+    }
+  }
+
+  async function checkPluginSwitchAndReload() {
+    if (isGlobalSwitchReloading) return;
+    if (document.hidden && document.visibilityState === 'hidden') return;
+
+    let cachedStateRes = null;
+    const collected = new Set();
+    let gotExplicitList = false;
+
+    if (window.HFS && typeof window.HFS.customRestCall === 'function') {
+      try {
+        const res = await window.HFS.customRestCall('getState');
+        cachedStateRes = res;
+        if (res && typeof res === 'object') {
+          if (typeof res.isAdmin === 'boolean' && window.__puloDesktopActive) {
+            verifiedAdminFromBackend = res.isAdmin;
+          }
+          if (typeof res.adminUsername === 'string' && window.__puloDesktopActive) {
+            verifiedAdminUsername = res.adminUsername.trim();
+          }
+          if (Array.isArray(res.enabledPlugins)) {
+            gotExplicitList = true;
+            res.enabledPlugins.map(String).filter(Boolean).forEach(x => collected.add(`en:${x}`));
+          }
+          if (typeof res.activePlugin === 'string' && res.activePlugin.trim()) {
+            collected.add(`activePlugin:${res.activePlugin.trim()}`);
+          }
+          if (Array.isArray(res.plugins)) {
+            gotExplicitList = true;
+            res.plugins
+              .filter(p => p && (p.enabled === true || p.state === 'running' || p.active === true))
+              .map(p => p.id || p.name || p.plugin)
+              .filter(Boolean)
+              .map(String)
+              .forEach(x => collected.add(`en:${x}`));
+          }
+        }
+      } catch (e) {}
+    }
+
+    try {
+      const hfsState = window.HFS && window.HFS.state;
+      if (hfsState && typeof hfsState === 'object') {
+        if (Array.isArray(hfsState.enabledPlugins)) {
+          gotExplicitList = true;
+          hfsState.enabledPlugins.map(String).filter(Boolean).forEach(x => collected.add(`en:${x}`));
+        }
+        if (typeof hfsState.activePlugin === 'string' && hfsState.activePlugin.trim()) {
+          collected.add(`activePlugin:${hfsState.activePlugin.trim()}`);
+        }
+        if (Array.isArray(hfsState.plugins)) {
+          gotExplicitList = true;
+          hfsState.plugins
+            .filter(p => p && (p.enabled === true || p.state === 'running' || p.active === true))
+            .map(p => p.id || p.name || p.plugin)
+            .filter(Boolean)
+            .map(String)
+            .forEach(x => collected.add(`en:${x}`));
+        }
+      }
+    } catch (e) {}
+
+    if (!gotExplicitList && typeof fetch === 'function') {
+      try {
+        const prefix = getHfsPrefixUrl();
+        const resp = await fetch(`${prefix}/~/api/plugins?_=${Date.now()}`, {
+          method: 'GET',
+          cache: 'no-store',
+          credentials: 'same-origin'
+        });
+        if (resp && resp.ok) {
+          const data = await resp.json();
+          if (Array.isArray(data)) {
+            gotExplicitList = true;
+            data
+              .filter(item => item && (item.enabled === true || item.state === 'running' || item.active === true))
+              .map(item => item.id || item.name || item.plugin)
+              .filter(Boolean)
+              .map(String)
+              .forEach(x => collected.add(`en:${x}`));
+          } else if (data && typeof data === 'object') {
+            if (Array.isArray(data.enabledPlugins)) {
+              gotExplicitList = true;
+              data.enabledPlugins.map(String).filter(Boolean).forEach(x => collected.add(`en:${x}`));
+            }
+            if (Array.isArray(data.plugins)) {
+              gotExplicitList = true;
+              data.plugins
+                .filter(p => p && (p.enabled === true || p.state === 'running' || p.active === true))
+                .map(p => p.id || p.name || p.plugin)
+                .filter(Boolean)
+                .map(String)
+                .forEach(x => collected.add(`en:${x}`));
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    if (!gotExplicitList) {
+      const candidates = ['pulo-desktop', 'pulo-1day-1pic'];
+      for (const name of candidates) {
+        const reachable = await probePluginReachable(name);
+        if (reachable !== null) {
+          collected.add(`reach:${name}:${reachable ? 1 : 0}`);
+        }
+      }
+    }
+
+    try {
+      collected.add(`flag:desktop:${window.__puloDesktopActive ? 1 : 0}`);
+      collected.add(`flag:1day:${window.__pulo1DayActive ? 1 : 0}`);
+    } catch (e) {}
+
+    const list = Array.from(collected);
+    const norm = JSON.stringify(list.slice().sort());
+    if (lastKnownEnabledListJson === null) {
+      lastKnownEnabledListJson = readSavedEnabledPluginsJson() || norm;
+      writeSavedEnabledPluginsJson(list);
+    } else if (norm !== lastKnownEnabledListJson) {
+      isGlobalSwitchReloading = true;
+      lastKnownEnabledListJson = norm;
+      writeSavedEnabledPluginsJson(list);
+      if (globalSwitchTimer) {
+        clearInterval(globalSwitchTimer);
+        globalSwitchTimer = null;
+      }
+      window.location.reload();
+      return;
+    }
+
+    if (window.__puloDesktopActive && cachedStateRes && cachedStateRes.config && typeof cachedStateRes.config === 'object') {
+      syncConfigFromStatePayload(cachedStateRes.config);
+    }
+  }
+
+  function startGlobalPluginSwitchWatcher() {
+    if (globalSwitchTimer) return;
+    lastKnownEnabledListJson = readSavedEnabledPluginsJson();
+    checkPluginSwitchAndReload();
+    globalSwitchTimer = setInterval(checkPluginSwitchAndReload, 1500);
+  }
+
+  function triggerForegroundSwitchCheck() {
+    if (document.hidden) return;
+    try {
+      sessionStorage.removeItem(SWITCH_STATE_STORAGE_KEY);
+    } catch (e) {}
+    checkPluginSwitchAndReload();
+    setTimeout(() => {
+      if (!document.hidden) checkPluginSwitchAndReload();
+    }, 600);
   }
 
   const handleVisibilityChange = () => {
-    if (!window.__puloDesktopActive) return;
     if (document.hidden) {
-      stopWallpaperInterval();
-      clearTimeout(idleTimer);
-    } else {
-      if (!isWallpaperPaused) {
-        resetIdleTimer();
+      if (window.__puloDesktopActive) {
+        stopWallpaperInterval();
+        clearTimeout(idleTimer);
       }
-      checkPluginAndConfigUpdates();
-      reportCurrentDeviceConnection();
+    } else {
+      if (window.__puloDesktopActive) {
+        syncPausedStateFromStorage();
+        if (!isWallpaperPaused) {
+          resetIdleTimer();
+        }
+        reportCurrentDeviceConnection();
+      }
+      setTimeout(triggerForegroundSwitchCheck, 50);
+    }
+  };
+
+  const handlePageShow = () => {
+    if (window.__puloDesktopActive) {
+      syncPausedStateFromStorage();
+      setTimeout(syncMenuBarButton, 120);
+    }
+    if (!document.hidden) {
+      setTimeout(triggerForegroundSwitchCheck, 80);
+    }
+  };
+
+  const handleWindowFocus = () => {
+    if (!document.hidden) {
+      setTimeout(triggerForegroundSwitchCheck, 80);
     }
   };
 
@@ -2213,10 +2526,12 @@
     clearTimeout(resizeTimer);
     clearInterval(langPollInterval);
     clearTimeout(menuWatchTimer);
-    clearInterval(pluginWatchTimer);
+    clearInterval(globalSwitchTimer);
     clearInterval(deviceHeartbeatTimer);
-    pluginWatchTimer = null;
+    globalSwitchTimer = null;
     deviceHeartbeatTimer = null;
+    lastKnownEnabledListJson = null;
+    isGlobalSwitchReloading = false;
     pendingRemoteConfig = null;
 
     if (themeObserver) {
@@ -2227,9 +2542,6 @@
       menuDomObserver.disconnect();
     }
 
-    document.removeEventListener('visibilitychange', handleVisibilityChange);
-    window.removeEventListener('pagehide', handlePageHide);
-    window.removeEventListener('resize', handleResize);
     ['mousemove', 'mousedown', 'keypress', 'touchstart', 'scroll'].forEach(eventType => {
       window.removeEventListener(eventType, handleUserActivity);
     });
@@ -2251,7 +2563,6 @@
     overlayEl = null;
 
     document.querySelectorAll('.pulo-menubar-group, .pulo-menubar-injected').forEach(el => el.remove());
-    document.querySelectorAll('.pulo-menubar-host-row').forEach(el => el.classList.remove('pulo-menubar-host-row'));
     const modal = document.getElementById('pulo-settings-backdrop');
     if (modal) modal.remove();
 
@@ -2262,7 +2573,15 @@
   };
 
   document.addEventListener('visibilitychange', handleVisibilityChange);
+  window.addEventListener('pageshow', handlePageShow);
   window.addEventListener('pagehide', handlePageHide);
+  window.addEventListener('focus', handleWindowFocus, { passive: true });
+  window.addEventListener('popstate', () => {
+    if (!document.hidden) setTimeout(checkPluginSwitchAndReload, 80);
+  });
+  window.addEventListener('hashchange', () => {
+    if (!document.hidden) setTimeout(checkPluginSwitchAndReload, 80);
+  });
   window.addEventListener('resize', handleResize);
 
   ['mousemove', 'mousedown', 'keypress', 'touchstart', 'scroll'].forEach(eventType => {
@@ -2276,13 +2595,13 @@
       initLayers();
       startMenuBarWatcher();
       syncMenuBarButton();
-      setTimeout(startPluginAndConfigWatcher, 1000);
+      setTimeout(startGlobalPluginSwitchWatcher, 500);
     });
   } else {
     initLayers();
     startMenuBarWatcher();
     syncMenuBarButton();
-    setTimeout(startPluginAndConfigWatcher, 1000);
+    setTimeout(startGlobalPluginSwitchWatcher, 500);
   }
 
   reportCurrentDeviceConnection();
