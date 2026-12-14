@@ -1,5 +1,13 @@
 # HFS 3 雙模式智慧桌布插件套件（流影浮光 & 一日一圖） / Dual-Mode Smart Wallpaper Plugins for HFS 3
 
+![預覽圖 1](screenshots/1.png)
+![預覽圖 2](screenshots/2.png)
+![預覽圖 3](screenshots/3.png)
+
+[![HFS Version](https://img.shields.io/badge/HFS-3.0%2B%20(API%209.6)-blue.svg)](https://github.com/rejetto/hfs)
+[![Version](https://img.shields.io/badge/version-1.0-green.svg)]()
+[![License](https://img.shields.io/badge/license-MIT%20with%20Attribution-lightgrey.svg)]()
+
 [繁體中文](#繁體中文) | [English](#english)
 
 ## 繁體中文
