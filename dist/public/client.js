@@ -1625,14 +1625,31 @@
     }
   }
 
+  let activeModalEscHandler = null;
+
+  function closeSettingsModal() {
+    if (activeModalEscHandler) {
+      document.removeEventListener('keydown', activeModalEscHandler);
+      activeModalEscHandler = null;
+    }
+    const existing = document.getElementById('pulo-settings-backdrop');
+    if (existing) {
+      existing.remove();
+    }
+    if (pendingRemoteConfig) {
+      const cfgToApply = pendingRemoteConfig;
+      pendingRemoteConfig = null;
+      applyRemoteConfigNow(cfgToApply);
+    }
+  }
+
   function openSettingsModal() {
     if (isSettingsModalOpening) return;
     isSettingsModalOpening = true;
     try {
       deactivateOtherWallpaperEngine();
       if (!window.__puloDesktopActive || !hasAdminPermission() || isWallpaperPaused) return;
-      const existing = document.getElementById('pulo-settings-backdrop');
-      if (existing) existing.remove();
+      closeSettingsModal();
 
       currentLang = detectCurrentLang();
       const dict = t();
@@ -1794,6 +1811,16 @@
       footer.appendChild(nextBtn);
       footer.appendChild(resetBtn);
 
+      activeModalEscHandler = (e) => {
+        if (e.key === 'Escape' || e.key === 'Esc') {
+          if (!document.getElementById('pulo-settings-backdrop')) return;
+          e.preventDefault();
+          e.stopPropagation();
+          closeSettingsModal();
+        }
+      };
+      document.addEventListener('keydown', activeModalEscHandler);
+
       if (window.HFS && typeof window.HFS.customRestCall === 'function') {
         const saveServerBtn = document.createElement('button');
         saveServerBtn.type = 'button';
@@ -1819,6 +1846,8 @@
               if (window.HFS.toast) {
                 window.HFS.toast(dict.toastSaved, 'success');
               }
+              closeSettingsModal();
+              return;
             } else {
               if (window.HFS.toast) {
                 window.HFS.toast((res && res.error) || dict.toastSaveErr, 'error');
@@ -1829,25 +1858,18 @@
               window.HFS.toast(dict.toastNetErr, 'error');
             }
           } finally {
-            saveServerBtn.disabled = false;
-            saveServerBtn.textContent = dict.saveBtn;
+            if (document.getElementById('pulo-settings-backdrop')) {
+              saveServerBtn.disabled = false;
+              saveServerBtn.textContent = dict.saveBtn;
+            }
           }
         };
         footer.appendChild(saveServerBtn);
       }
 
-      const closeModal = () => {
-        backdrop.remove();
-        if (pendingRemoteConfig) {
-          const cfgToApply = pendingRemoteConfig;
-          pendingRemoteConfig = null;
-          applyRemoteConfigNow(cfgToApply);
-        }
-      };
-
-      header.querySelector('.pulo-modal-close').onclick = closeModal;
+      header.querySelector('.pulo-modal-close').onclick = closeSettingsModal;
       backdrop.addEventListener('click', (e) => {
-        if (e.target === backdrop) closeModal();
+        if (e.target === backdrop) closeSettingsModal();
       });
 
       modal.appendChild(header);
@@ -1898,29 +1920,6 @@
       if (rect.left > viewportW * 0.85) return false;
       return true;
     });
-
-    for (const btn of candidates) {
-      const label = [
-        btn.getAttribute('title') || '',
-        btn.getAttribute('aria-label') || '',
-        btn.textContent || '',
-        btn.className || ''
-      ].join(' ');
-      if (/返回|上一層|首頁|主頁|磚塊|方塊|網格|縮圖|清單|列表|back|up|parent|home|root|tile|tiles|brick|grid|list|view-mode|view_mode/i.test(label)) {
-        return btn;
-      }
-      const icon = btn.querySelector('svg, .icon, i');
-      if (icon) {
-        const iconHint = [
-          icon.getAttribute('class') || '',
-          icon.getAttribute('data-icon') || '',
-          icon.getAttribute('aria-label') || ''
-        ].join(' ');
-        if (/arrow-left|back|home|house|grid|tile|brick|list|bars|menu|layout|th-large|apps/i.test(iconHint)) {
-          return btn;
-        }
-      }
-    }
 
     if (candidates.length === 0) return null;
     candidates.sort((a, b) => {
@@ -2041,8 +2040,7 @@
 
     if (!isAdmin) {
       clearAdminPreviewOverrides();
-      const openedModal = document.getElementById('pulo-settings-backdrop');
-      if (openedModal) openedModal.remove();
+      closeSettingsModal();
     }
 
     let primaryGroup = document.getElementById('pulo-menubar-group');
@@ -2563,8 +2561,7 @@
     overlayEl = null;
 
     document.querySelectorAll('.pulo-menubar-group, .pulo-menubar-injected').forEach(el => el.remove());
-    const modal = document.getElementById('pulo-settings-backdrop');
-    if (modal) modal.remove();
+    closeSettingsModal();
 
     document.documentElement.classList.remove('hfs-custom-dark-mode', 'pulo-paused-mode');
     document.querySelectorAll('#root, .app, main').forEach(el => {
