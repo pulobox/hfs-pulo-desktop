@@ -13,7 +13,7 @@
 //   4. 以各裝置設定值為基準，自動整合 Theme 底層測光與單張圖片明暗度動態微調。
 // =========================================================================
 
-exports.description = "pulo-desktop（流影浮光・閒置動態輪播桌布引擎 v2.0）（四裝置參數基準＋Theme與圖片明暗自動微調）"
+exports.description = "pulo-desktop v2.0 - 流影浮光（閒置動態輪播桌布引擎） / Idle Slideshow Wallpaper Engine v2.0"
 exports.version = 2.0
 exports.apiRequired = 9.6
 exports.repo = "pulobox/hfs-pulo-desktop"
