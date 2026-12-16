@@ -2654,4 +2654,40 @@
       }
     }, 2500);
   });
+
+/* =========================================================================
+   * 十一、功能列「流影」鈕組與中英語系即時同步補丁
+   * ========================================================================= */
+  if (I18N && I18N.en && I18N.en.btnLabel === '流影') {
+    I18N.en.btnLabel = 'Wallpaper';
+  }
+
+  const __puloOrigSyncMenuBarButton = typeof syncMenuBarButton === 'function' ? syncMenuBarButton : null;
+  if (__puloOrigSyncMenuBarButton) {
+    syncMenuBarButton = function patchedSyncMenuBarButton() {
+      __puloOrigSyncMenuBarButton();
+      if (!window.__puloDesktopActive) return;
+
+      const dict = t();
+      const settingsBtn = document.getElementById('pulo-menubar-btn');
+      if (settingsBtn) {
+        const labelSpan = settingsBtn.querySelector('.pulo-btn-label-text');
+        if (labelSpan && labelSpan.textContent !== dict.btnLabel) {
+          labelSpan.textContent = dict.btnLabel;
+        }
+        if (settingsBtn.title !== dict.btnTooltip) {
+          settingsBtn.title = dict.btnTooltip;
+        }
+      }
+
+      const nextBtn = document.getElementById('pulo-menubar-next-btn');
+      if (nextBtn) {
+        const nextTitle = isWallpaperPaused ? dict.nextWallpaperDisabledTooltip : dict.nextWallpaperTooltip;
+        if (nextBtn.title !== nextTitle) {
+          nextBtn.title = nextTitle;
+        }
+      }
+    };
+  }
+
 })();
