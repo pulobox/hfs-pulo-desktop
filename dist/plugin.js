@@ -25,7 +25,7 @@ exports.config = {
         defaultValue: 30,
         min: 5,
         frontend: true,
-        helperText: '使用者無任何操作多少秒後開始自動輪播桌布（預設 30 秒）'
+        helperText: 'Seconds of user inactivity before starting wallpaper slideshow (default: 30) / 使用者無任何操作多少秒後開始自動輪播桌布（預設 30 秒）'
     },
     intervalTime: {
         label: '輪播切換間隔 (秒) / Slideshow Interval (sec)',
@@ -33,7 +33,7 @@ exports.config = {
         defaultValue: 5,
         min: 1,
         frontend: true,
-        helperText: '啟動輪播後，每張桌布停留的秒數（預設 5 秒）'
+        helperText: 'Seconds each wallpaper stays visible once slideshow starts (default: 5) / 啟動輪播後，每張桌布停留的秒數（預設 5 秒）'
     },
     maxLimit: {
         label: '圖片最大編號上限 / Max Image Index',
@@ -42,7 +42,7 @@ exports.config = {
         min: 1,
         max: 2000,
         frontend: true,
-        helperText: '自動探測數字編號圖片的最大上限（預設 200）'
+        helperText: 'Upper limit when probing numbered image files (default: 200) / 自動探測數字編號圖片的最大上限（預設 200）'
     },
 
     // 1. 電腦端（desktop）獨立參數
@@ -53,7 +53,7 @@ exports.config = {
         min: 2,
         max: 50,
         frontend: true,
-        helperText: '電腦端最多保留的快取張數（預設 8 張）'
+        helperText: 'Max cached images on desktop (default: 8) / 電腦端最多保留的快取張數（預設 8 張）'
     },
     overlayOpacity: {
         label: '電腦端有黑底主題遮罩濃度 / Desktop Native Dark Overlay (0~1)',
@@ -63,7 +63,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: '電腦端有自帶濃黑底主題時的黑紗遮罩透明度基準值（預設 0.45）'
+        helperText: 'Base dark overlay opacity on desktop with native dark themes (default: 0.45) / 電腦端有自帶濃黑底主題時的黑紗遮罩透明度基準值（預設 0.45）'
     },
     darkModeOverlayOpacity: {
         label: '電腦端無黑底主題黑紗濃度 / Desktop Auto Dark Overlay (0~1)',
@@ -73,7 +73,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: '電腦端無自帶濃黑底主題時的黑紗遮罩濃度基準值（預設 0.72）'
+        helperText: 'Base dark veil opacity on desktop without native dark themes (default: 0.72) / 電腦端無自帶濃黑底主題時的黑紗遮罩濃度基準值（預設 0.72）'
     },
     darkModeOpacity: {
         label: '電腦端無黑底面板暗化濃度 / Desktop Panel Dimming (0~1)',
@@ -83,7 +83,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: '電腦端無自帶濃黑底主題時，#root / .app / main 的黑色半透明濃度基準值（預設 0.45）'
+        helperText: 'Base #root / .app / main dimming on desktop without native dark themes (default: 0.45) / 電腦端無自帶濃黑底主題時，#root / .app / main 的黑色半透明濃度基準值（預設 0.45）'
     },
 
     // 2. 手機端（phone）獨立參數
@@ -94,7 +94,7 @@ exports.config = {
         min: 1,
         max: 20,
         frontend: true,
-        helperText: '手機端最多保留的快取張數（預設 3 張）'
+        helperText: 'Max cached images on mobile (default: 3) / 手機端最多保留的快取張數（預設 3 張）'
     },
     mobileOverlayOpacity: {
         label: '手機端有黑底主題遮罩濃度 / Mobile Native Dark Overlay (0~1)',
@@ -104,7 +104,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: '手機端有自帶濃黑底主題時的黑紗遮罩濃度基準值（預設 0.52）'
+        helperText: 'Base dark overlay opacity on mobile with native dark themes (default: 0.52) / 手機端有自帶濃黑底主題時的黑紗遮罩濃度基準值（預設 0.52）'
     },
     mobileDarkOverlayOpacity: {
         label: '手機端無黑底強效黑紗濃度 / Mobile Auto Dark Overlay (0~1)',
@@ -114,7 +114,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: '手機端無自帶濃黑底主題時的強效黑紗濃度基準值（預設 0.82）'
+        helperText: 'Strong dark veil opacity on mobile without native dark themes (default: 0.82) / 手機端無自帶濃黑底主題時的強效黑紗濃度基準值（預設 0.82）'
     },
     mobileContainerOpacity: {
         label: '手機端無黑底面板暗化濃度 / Mobile Panel Dimming (0~1)',
@@ -124,7 +124,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: '手機端無自帶濃黑底主題時，#root / .app / main 的黑色半透明濃度基準值（預設 0.55）'
+        helperText: 'Base #root / .app / main dimming on mobile without native dark themes (default: 0.55) / 手機端無自帶濃黑底主題時，#root / .app / main 的黑色半透明濃度基準值（預設 0.55）'
     },
 
     // 3. 平板端（tablet）獨立參數
@@ -135,7 +135,7 @@ exports.config = {
         min: 1,
         max: 30,
         frontend: true,
-        helperText: '平板端最多保留的快取張數（預設 6 張）'
+        helperText: 'Max cached images on tablet (default: 6) / 平板端最多保留的快取張數（預設 6 張）'
     },
     tabletOverlayOpacity: {
         label: '平板端有黑底主題遮罩濃度 / Tablet Native Dark Overlay (0~1)',
@@ -145,7 +145,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: '平板端有自帶濃黑底主題時的黑紗遮罩透明度基準值（預設 0.48）'
+        helperText: 'Base dark overlay opacity on tablet with native dark themes (default: 0.48) / 平板端有自帶濃黑底主題時的黑紗遮罩透明度基準值（預設 0.48）'
     },
     tabletDarkOverlayOpacity: {
         label: '平板端無黑底主題黑紗濃度 / Tablet Auto Dark Overlay (0~1)',
@@ -155,7 +155,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: '平板端無自帶濃黑底主題時的黑紗遮罩濃度基準值（預設 0.75）'
+        helperText: 'Base dark veil opacity on tablet without native dark themes (default: 0.75) / 平板端無自帶濃黑底主題時的黑紗遮罩濃度基準值（預設 0.75）'
     },
     tabletContainerOpacity: {
         label: '平板端無黑底面板暗化濃度 / Tablet Panel Dimming (0~1)',
@@ -165,7 +165,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: '平板端無自帶濃黑底主題時，#root / .app / main 的黑色半透明濃度基準值（預設 0.48）'
+        helperText: 'Base #root / .app / main dimming on tablet without native dark themes (default: 0.48) / 平板端無自帶濃黑底主題時，#root / .app / main 的黑色半透明濃度基準值（預設 0.48）'
     },
 
     // 4. 電視端（tv）獨立參數
@@ -176,7 +176,7 @@ exports.config = {
         min: 2,
         max: 50,
         frontend: true,
-        helperText: '電視端最多保留的快取張數（預設 10 張）'
+        helperText: 'Max cached images on TV/large screens (default: 10) / 電視端最多保留的快取張數（預設 10 張）'
     },
     tvOverlayOpacity: {
         label: '電視端有黑底主題遮罩濃度 / TV Native Dark Overlay (0~1)',
@@ -186,7 +186,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: '電視端有自帶濃黑底主題時的黑紗遮罩透明度基準值（預設 0.45）'
+        helperText: 'Base dark overlay opacity on TV with native dark themes (default: 0.45) / 電視端有自帶濃黑底主題時的黑紗遮罩透明度基準值（預設 0.45）'
     },
     tvDarkOverlayOpacity: {
         label: '電視端無黑底主題黑紗濃度 / TV Auto Dark Overlay (0~1)',
@@ -196,7 +196,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: '電視端無自帶濃黑底主題時的黑紗遮罩濃度基準值（預設 0.72）'
+        helperText: 'Base dark veil opacity on TV without native dark themes (default: 0.72) / 電視端無自帶濃黑底主題時的黑紗遮罩濃度基準值（預設 0.72）'
     },
     tvContainerOpacity: {
         label: '電視端無黑底面板暗化濃度 / TV Panel Dimming (0~1)',
@@ -206,7 +206,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: '電視端無自帶濃黑底主題時，#root / .app / main 的黑色半透明濃度基準值（預設 0.45）'
+        helperText: 'Base #root / .app / main dimming on TV without native dark themes (default: 0.45) / 電視端無自帶濃黑底主題時，#root / .app / main 的黑色半透明濃度基準值（預設 0.45）'
     }
 }
 
@@ -368,10 +368,10 @@ exports.init = api => {
 
     function handleSaveConfig(params, ctx) {
         if (!checkIsAdmin(ctx)) {
-            return { ok: false, error: '權限不足：僅限已登入具備 HFS 後台管理權限的帳號可修改設定' }
+            return { ok: false, error: 'Permission denied: admin login required / 權限不足：僅限已登入具備 HFS 後台管理權限的帳號可修改設定' }
         }
         if (!params || typeof params !== 'object') {
-            return { ok: false, error: '無效的參數格式' }
+            return { ok: false, error: 'Invalid parameters / 無效的參數格式' }
         }
         for (const key of allowedKeys) {
             if (params[key] !== undefined) {
