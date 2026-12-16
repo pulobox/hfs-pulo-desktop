@@ -1,5 +1,5 @@
 // =========================================================================
-// 【pulo-desktop（流影浮光・閒置動態輪播桌布引擎 v2.0）】
+// 【pulo-desktop（流影浮光・閒置動態輪播桌布引擎 v3.0）】
 // 互連配對：pulo-desktop ⇄ pulo-1day-1pic
 // 四組裝置參數完全獨立（desktop / phone / tablet / tv），各自擁有獨立鍵值與儲存
 // 以各裝置參數為基準，自動依 Theme 底層測光與單張圖片明暗度動態微調
@@ -124,7 +124,7 @@
       }
     },
     en: {
-      btnLabel: '流影',
+      btnLabel: 'Wallpaper',
       btnTooltip: 'Wallpaper & Auto-Exposure Settings (Admin Only)',
       btnDisabledTooltip: 'Wallpaper is paused. Click the toggle button on the left to turn it on first.',
       pauseTooltip: 'Wallpaper active (Click to pause and restore Theme / HFS default background)',
@@ -173,16 +173,34 @@
     }
   };
 
+  function normalizeLangTag(raw) {
+    const lower = String(raw || '').trim().toLowerCase();
+    if (!lower) return null;
+    if (lower.startsWith('zh')) return 'zh';
+    if (lower.startsWith('en')) return 'en';
+    return null;
+  }
+
   function detectCurrentLang() {
+    if (window.HFS && window.HFS.state && window.HFS.state.lang) {
+      const fromState = normalizeLangTag(window.HFS.state.lang);
+      if (fromState) return fromState;
+    }
+
+    if (document.documentElement && document.documentElement.lang) {
+      const fromHtml = normalizeLangTag(document.documentElement.lang);
+      if (fromHtml) return fromHtml;
+    }
+
     if (window.HFS && typeof window.HFS.t === 'function') {
       try {
         const probeOptions = String(window.HFS.t('Options', 'Options') || '').trim();
         const probeLogin = String(window.HFS.t('Login', 'Login') || '').trim();
-        if (probeOptions === 'Options' || probeLogin === 'Login') {
-          return 'en';
-        }
         if (/[一-龥]/.test(probeOptions) || /[一-龥]/.test(probeLogin)) {
           return 'zh';
+        }
+        if (probeOptions === 'Options' && probeLogin === 'Login') {
+          return 'en';
         }
       } catch (e) {}
     }
@@ -196,32 +214,16 @@
       if (/^(選項|登入|登出|管理|上傳)$/.test(txt)) return 'zh';
     }
 
-    let langCode = '';
-    if (window.HFS && window.HFS.state && window.HFS.state.lang) {
-      langCode = String(window.HFS.state.lang);
-    }
-    if (!langCode && document.documentElement && document.documentElement.lang) {
-      langCode = document.documentElement.lang;
-    }
-    if (!langCode) {
-      langCode = navigator.language || navigator.userLanguage || 'en';
-    }
-
-    const lower = langCode.toLowerCase();
-    if (lower.includes('zh-tw') || lower.includes('zh-hk') || lower.includes('zh-mo') || lower.includes('hant') || lower === 'zh') {
-      return 'zh';
-    }
-    return 'en';
+    const fromNav = normalizeLangTag(navigator.language || navigator.userLanguage || '');
+    return fromNav || 'zh';
   }
 
   let currentLang = detectCurrentLang();
   const t = () => I18N[currentLang] || I18N.en;
 
   let latestServerOverrides = {};
-  let pluginSwitchSignature = null;
   let configSignature = null;
-  let pluginWatchTimer = null;
-  let isPluginReloading = false;
+  let isGlobalSwitchReloading = false;
   let pendingRemoteConfig = null;
   let deviceHeartbeatTimer = null;
 
@@ -241,6 +243,7 @@
   let idleTimer = null;
   let themeObserver = null;
   let isMeasuringTheme = false;
+  let pauseCleanupTimer = null;
 
   function getServerPluginConfig() {
     const baseCfg = (window.HFS && typeof window.HFS.getPluginConfig === 'function')
@@ -569,8 +572,6 @@
     applyDirectVisualStyles();
   }
 
-  let pauseCleanupTimer = null;
-
   function setWallpaperPausedState(paused) {
     isWallpaperPaused = Boolean(paused);
     writePersistedPausedState(isWallpaperPaused);
@@ -586,7 +587,6 @@
       if (openedModal) openedModal.remove();
       stopWallpaperInterval();
       clearTimeout(idleTimer);
-      clearTimeout(pauseCleanupTimer);
 
       const currentEl = activeLayer === 0 ? layer1 : layer2;
       if (layer1) layer1.style.opacity = '0';
@@ -602,6 +602,7 @@
       htmlEl.classList.add('pulo-paused-mode');
 
       pauseCleanupTimer = setTimeout(() => {
+        pauseCleanupTimer = null;
         if (!window.__puloDesktopActive || !isWallpaperPaused) return;
         htmlEl.classList.remove('hfs-custom-dark-mode');
         if (overlayEl) {
@@ -673,7 +674,6 @@
   }
 
   syncConfigFromHfs(false);
-  setTimeout(startGlobalPluginSwitchWatcher, 100);
 
   function parseRgbaColor(colorStr) {
     if (!colorStr || colorStr === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
@@ -2105,7 +2105,8 @@
         nextBtn.disabled = isWallpaperPaused;
         nextBtn.hidden = isWallpaperPaused;
         nextBtn.classList.toggle('is-hidden-when-paused', isWallpaperPaused);
-        if (nextBtn.title !== dict.nextWallpaperTooltip) nextBtn.title = dict.nextWallpaperTooltip;
+        const nextTitle = isWallpaperPaused ? dict.nextWallpaperDisabledTooltip : dict.nextWallpaperTooltip;
+        if (nextBtn.title !== nextTitle) nextBtn.title = nextTitle;
       }
 
       placePluginBtnInNavRow(primaryGroup, anchorBtn);
@@ -2140,7 +2141,7 @@
     nextBtn.textContent = '>>';
     nextBtn.disabled = isWallpaperPaused;
     nextBtn.hidden = isWallpaperPaused;
-    nextBtn.title = dict.nextWallpaperTooltip;
+    nextBtn.title = isWallpaperPaused ? dict.nextWallpaperDisabledTooltip : dict.nextWallpaperTooltip;
     nextBtn.onclick = (e) => {
       if (isWallpaperPaused) {
         e.preventDefault();
@@ -2245,7 +2246,6 @@
 
   let lastKnownEnabledListJson = null;
   let globalSwitchTimer = null;
-  let isGlobalSwitchReloading = false;
   const SWITCH_STATE_STORAGE_KEY = 'pulo_last_enabled_plugins_v1';
 
   function readSavedEnabledPluginsJson() {
@@ -2514,6 +2514,33 @@
     removeCurrentDeviceConnection();
   };
 
+  const handlePopState = () => {
+    if (!document.hidden) setTimeout(checkPluginSwitchAndReload, 80);
+  };
+
+  const handleHashChange = () => {
+    if (!document.hidden) setTimeout(checkPluginSwitchAndReload, 80);
+  };
+
+  const handleStorageEvent = (e) => {
+    if (!window.__puloDesktopActive || !e) return;
+    if (e.key === PAUSED_STORAGE_KEY) {
+      const nextPaused = readPersistedPausedState();
+      if (nextPaused !== isWallpaperPaused) {
+        setWallpaperPausedState(nextPaused);
+      }
+      return;
+    }
+    if (!hasAdminPermission()) return;
+    if (e.key === CONNECTED_DEVICES_KEY && document.getElementById('pulo-settings-backdrop')) {
+      refreshSettingsModalContent();
+    }
+  };
+
+  const handleBeforeUnload = () => {
+    removeCurrentDeviceConnection();
+  };
+
   window.__puloDesktopDeactivate = function() {
     window.__puloDesktopActive = false;
     window.__hfsWallpaperEngineInitialized = false;
@@ -2522,12 +2549,14 @@
     stopWallpaperInterval();
     clearTimeout(idleTimer);
     clearTimeout(resizeTimer);
+    clearTimeout(pauseCleanupTimer);
     clearInterval(langPollInterval);
     clearTimeout(menuWatchTimer);
     clearInterval(globalSwitchTimer);
     clearInterval(deviceHeartbeatTimer);
     globalSwitchTimer = null;
     deviceHeartbeatTimer = null;
+    pauseCleanupTimer = null;
     lastKnownEnabledListJson = null;
     isGlobalSwitchReloading = false;
     pendingRemoteConfig = null;
@@ -2539,6 +2568,16 @@
     if (menuDomObserver) {
       menuDomObserver.disconnect();
     }
+
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
+    window.removeEventListener('pageshow', handlePageShow);
+    window.removeEventListener('pagehide', handlePageHide);
+    window.removeEventListener('focus', handleWindowFocus);
+    window.removeEventListener('popstate', handlePopState);
+    window.removeEventListener('hashchange', handleHashChange);
+    window.removeEventListener('resize', handleResize);
+    window.removeEventListener('storage', handleStorageEvent);
+    window.removeEventListener('beforeunload', handleBeforeUnload);
 
     ['mousemove', 'mousedown', 'keypress', 'touchstart', 'scroll'].forEach(eventType => {
       window.removeEventListener(eventType, handleUserActivity);
@@ -2573,13 +2612,11 @@
   window.addEventListener('pageshow', handlePageShow);
   window.addEventListener('pagehide', handlePageHide);
   window.addEventListener('focus', handleWindowFocus, { passive: true });
-  window.addEventListener('popstate', () => {
-    if (!document.hidden) setTimeout(checkPluginSwitchAndReload, 80);
-  });
-  window.addEventListener('hashchange', () => {
-    if (!document.hidden) setTimeout(checkPluginSwitchAndReload, 80);
-  });
+  window.addEventListener('popstate', handlePopState);
+  window.addEventListener('hashchange', handleHashChange);
   window.addEventListener('resize', handleResize);
+  window.addEventListener('storage', handleStorageEvent);
+  window.addEventListener('beforeunload', handleBeforeUnload);
 
   ['mousemove', 'mousedown', 'keypress', 'touchstart', 'scroll'].forEach(eventType => {
     window.addEventListener(eventType, handleUserActivity, { passive: true });
@@ -2610,25 +2647,6 @@
     }
   }, 5000);
 
-  window.addEventListener('storage', (e) => {
-    if (!window.__puloDesktopActive) return;
-    if (e.key === PAUSED_STORAGE_KEY) {
-      const nextPaused = readPersistedPausedState();
-      if (nextPaused !== isWallpaperPaused) {
-        setWallpaperPausedState(nextPaused);
-      }
-      return;
-    }
-    if (!hasAdminPermission()) return;
-    if (e.key === CONNECTED_DEVICES_KEY && document.getElementById('pulo-settings-backdrop')) {
-      refreshSettingsModalContent();
-    }
-  });
-
-  window.addEventListener('beforeunload', () => {
-    removeCurrentDeviceConnection();
-  });
-
   window.addEventListener('load', () => {
     if (!window.__puloDesktopActive) return;
     initWallpaperSystem();
@@ -2654,40 +2672,4 @@
       }
     }, 2500);
   });
-
-/* =========================================================================
-   * 十一、功能列「流影」鈕組與中英語系即時同步補丁
-   * ========================================================================= */
-  if (I18N && I18N.en && I18N.en.btnLabel === '流影') {
-    I18N.en.btnLabel = 'Wallpaper';
-  }
-
-  const __puloOrigSyncMenuBarButton = typeof syncMenuBarButton === 'function' ? syncMenuBarButton : null;
-  if (__puloOrigSyncMenuBarButton) {
-    syncMenuBarButton = function patchedSyncMenuBarButton() {
-      __puloOrigSyncMenuBarButton();
-      if (!window.__puloDesktopActive) return;
-
-      const dict = t();
-      const settingsBtn = document.getElementById('pulo-menubar-btn');
-      if (settingsBtn) {
-        const labelSpan = settingsBtn.querySelector('.pulo-btn-label-text');
-        if (labelSpan && labelSpan.textContent !== dict.btnLabel) {
-          labelSpan.textContent = dict.btnLabel;
-        }
-        if (settingsBtn.title !== dict.btnTooltip) {
-          settingsBtn.title = dict.btnTooltip;
-        }
-      }
-
-      const nextBtn = document.getElementById('pulo-menubar-next-btn');
-      if (nextBtn) {
-        const nextTitle = isWallpaperPaused ? dict.nextWallpaperDisabledTooltip : dict.nextWallpaperTooltip;
-        if (nextBtn.title !== nextTitle) {
-          nextBtn.title = nextTitle;
-        }
-      }
-    };
-  }
-
 })();
