@@ -382,10 +382,11 @@ header, nav, .header, .navbar, .top-bar, [role="banner"], [role="navigation"] {
   white-space: nowrap !important;
 }
 
-/* 流影控制按鈕組：[ ◉ ] [ 流影 ] [ >> ] */
+/* 流影控制按鈕組：[ ◉ ] [ 流影 ] [ >> ] — 強制固定在工具列最左第一位 */
 .pulo-menubar-group {
   display: inline-flex !important;
   align-items: center !important;
+  order: -9999 !important;
   gap: 3px;
   margin-left: 0 !important;
   margin-right: 6px !important;
