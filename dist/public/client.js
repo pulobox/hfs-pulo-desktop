@@ -192,6 +192,18 @@
       if (fromHtml) return fromHtml;
     }
 
+    try {
+      const rawSettings = localStorage.getItem('hfs_settings');
+      if (rawSettings) {
+        const parsed = JSON.parse(rawSettings);
+        if (parsed && typeof parsed === 'object') {
+          const fromCfg = normalizeLangTag(parsed.lang || parsed.locale || parsed.language);
+          if (fromCfg) return fromCfg;
+          if (parsed.disableTranslation === true) return 'en';
+        }
+      }
+    } catch (e) {}
+
     if (window.HFS && typeof window.HFS.t === 'function') {
       try {
         const probeOptions = String(window.HFS.t('Options', 'Options') || '').trim();
@@ -199,19 +211,31 @@
         if (/[一-龥]/.test(probeOptions) || /[一-龥]/.test(probeLogin)) {
           return 'zh';
         }
-        if (probeOptions === 'Options' && probeLogin === 'Login') {
+        if (/^(Options|Login|Logout|Upload|Search)$/i.test(probeOptions) || /^(Options|Login|Logout|Upload|Search)$/i.test(probeLogin)) {
           return 'en';
         }
       } catch (e) {}
     }
 
-    const buttons = Array.from(document.querySelectorAll('button')).filter(
-      b => !b.closest('#pulo-settings-backdrop') && !b.classList.contains('pulo-menubar-injected')
-    );
-    for (const btn of buttons) {
-      const txt = (btn.textContent || '').trim();
-      if (/^(Options|Login|Logout|Admin|Upload)$/i.test(txt)) return 'en';
-      if (/^(選項|登入|登出|管理|上傳)$/.test(txt)) return 'zh';
+    const visibleText = Array.from(document.querySelectorAll('header, nav, [role="banner"], [role="navigation"], button, a, label, h1, h2, h3, p, span'))
+      .filter(el => {
+        if (!el || !el.isConnected) return false;
+        if (el.closest('#pulo-menubar-group, #pulo-settings-backdrop')) return false;
+        if (el.children && el.children.length > 8) return false;
+        const style = window.getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden') return false;
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 && rect.top < window.innerHeight * 0.65;
+      })
+      .map(el => (el.textContent || '').trim())
+      .filter(t => t.length > 0 && t.length <= 160)
+      .join(' ');
+
+    if (/\b\d+\s+files?\b|\b\d+\s+folders?\b|\b(Options|Login|Logout|Upload|Search)\b/i.test(visibleText)) {
+      return 'en';
+    }
+    if (/\d+\s*個檔案|\d+\s*個資料夾|(選項|登入|登出|上傳|搜尋)/.test(visibleText)) {
+      return 'zh';
     }
 
     const fromNav = normalizeLangTag(navigator.language || navigator.userLanguage || '');
@@ -1904,6 +1928,28 @@
     );
   }
 
+  let lockedNavRowContainer = null;
+  let lockedAnchorEl = null;
+
+  function isElementInsideNavBar(el) {
+    if (!el || !el.isConnected) return false;
+    if (el.closest('#pulo-settings-backdrop')) return false;
+    if (el.closest('header, nav, #menu-bar, .menu-bar, .top-bar, #top-bar, [role="banner"], [role="navigation"]')) {
+      return true;
+    }
+    return false;
+  }
+
+  function isSingleLineToolbarRow(el, anchorRect) {
+    if (!el || !el.isConnected || !isVisibleElement(el)) return false;
+    const rect = el.getBoundingClientRect();
+    if (rect.height <= 0 || rect.height > 62) return false;
+    if (anchorRect && Math.abs(rect.top - anchorRect.top) > 16) return false;
+    const style = window.getComputedStyle(el);
+    if (style.flexWrap === 'wrap') return false;
+    return true;
+  }
+
   function findNavigationRowAnchor() {
     const viewportW = window.innerWidth || document.documentElement.clientWidth || 1280;
     const candidates = Array.from(document.querySelectorAll(
@@ -1912,57 +1958,93 @@
       if (isPluginInjectedBtn(el) || !isVisibleElement(el)) return false;
       if (el.closest('#pulo-settings-backdrop')) return false;
       if (el.closest('[class*="file"], [class*="item"], [class*="card"], [class*="grid"], [class*="list"]')) {
-        const inHeader = el.closest('header, nav, #menu-bar, .menu-bar, .top-bar, #top-bar, [role="banner"], [role="navigation"]');
-        if (!inHeader) return false;
+        if (!isElementInsideNavBar(el)) return false;
       }
       const rect = el.getBoundingClientRect();
-      if (rect.top < 0 || rect.top > 110) return false;
+      if (rect.top < 0 || rect.top > 120) return false;
+      if (rect.height <= 0 || rect.height > 64) return false;
       if (rect.left > viewportW * 0.85) return false;
       return true;
     });
 
-    if (candidates.length === 0) return null;
+    if (candidates.length === 0) return lockedAnchorEl && lockedAnchorEl.isConnected ? lockedAnchorEl : null;
     candidates.sort((a, b) => {
       const ra = a.getBoundingClientRect();
       const rb = b.getBoundingClientRect();
       if (Math.abs(ra.top - rb.top) > 12) return ra.top - rb.top;
       return ra.left - rb.left;
     });
-    return candidates[0];
+    lockedAnchorEl = candidates[0];
+    return lockedAnchorEl;
   }
 
   function findRowContainerForButton(btn) {
+    const anchorRect = btn && btn.isConnected ? btn.getBoundingClientRect() : null;
+    if (lockedNavRowContainer && isSingleLineToolbarRow(lockedNavRowContainer, anchorRect)) {
+      return lockedNavRowContainer;
+    }
+    lockedNavRowContainer = null;
+
     if (!btn || !btn.parentElement) return null;
     let curr = btn.parentElement;
+    let fallbackContainer = null;
     while (curr && curr !== document.body && curr !== document.documentElement) {
       const style = window.getComputedStyle(curr);
       const isFlexRow = (style.display === 'flex' || style.display === 'inline-flex') &&
         (style.flexDirection === 'row' || style.flexDirection === 'row-reverse' || !style.flexDirection);
       const rect = curr.getBoundingClientRect();
-      if (isFlexRow && rect.height > 0 && rect.height <= 120) {
-        return curr;
+      if (isSingleLineToolbarRow(curr, anchorRect)) {
+        if (!fallbackContainer) fallbackContainer = curr;
+        if (isFlexRow) {
+          lockedNavRowContainer = curr;
+          return curr;
+        }
+      } else if (rect.height > 64) {
+        break;
       }
       curr = curr.parentElement;
+    }
+    if (fallbackContainer) {
+      lockedNavRowContainer = fallbackContainer;
+      return fallbackContainer;
     }
     return btn.parentElement;
   }
 
   function placePluginBtnInNavRow(groupEl, anchorBtn) {
     if (!groupEl || !anchorBtn) return;
-    const rowContainer = findRowContainerForButton(anchorBtn) || anchorBtn.parentElement;
+    let rowContainer = findRowContainerForButton(anchorBtn) || anchorBtn.parentElement;
     if (!rowContainer) return;
 
-    let insertBeforeTarget = anchorBtn;
-    while (insertBeforeTarget.parentElement && insertBeforeTarget.parentElement !== rowContainer) {
-      insertBeforeTarget = insertBeforeTarget.parentElement;
+    // 強制流影按鈕組排在該列最左第一位（無論其他外掛先來或後到，或 Flex/Grid 順序）
+    groupEl.style.setProperty('order', '-9999', 'important');
+    groupEl.style.setProperty('margin-left', '0', 'important');
+    groupEl.style.setProperty('margin-right', '6px', 'important');
+    groupEl.style.setProperty('flex-shrink', '0', 'important');
+
+    const firstChild = rowContainer.firstElementChild;
+    if (firstChild && firstChild !== groupEl) {
+      if (groupEl.parentElement !== rowContainer || groupEl.nextElementSibling !== firstChild) {
+        rowContainer.insertBefore(groupEl, firstChild);
+      }
+    } else if (!firstChild && groupEl.parentElement !== rowContainer) {
+      rowContainer.appendChild(groupEl);
     }
 
-    if (insertBeforeTarget && insertBeforeTarget.parentElement === rowContainer) {
-      if (groupEl.parentElement !== rowContainer || groupEl.nextElementSibling !== insertBeforeTarget) {
-        rowContainer.insertBefore(groupEl, insertBeforeTarget);
+    // 若因字數較長導致同一列溢位換行成兩行，退回緊鄰 anchorBtn 的直接父層並保持不換行
+    const rowRect = rowContainer.getBoundingClientRect();
+    const groupRect = groupEl.getBoundingClientRect();
+    if (rowRect.height > 64 || (groupRect.height > 0 && groupRect.top > rowRect.top + 12)) {
+      lockedNavRowContainer = null;
+      const directParent = anchorBtn.parentElement;
+      if (directParent && directParent !== rowContainer) {
+        const dpFirst = directParent.firstElementChild;
+        if (dpFirst && dpFirst !== groupEl) {
+          directParent.insertBefore(groupEl, dpFirst);
+        } else if (groupEl.parentElement !== directParent || groupEl.nextElementSibling !== anchorBtn) {
+          directParent.insertBefore(groupEl, anchorBtn);
+        }
       }
-    } else if (groupEl.parentElement !== rowContainer || rowContainer.firstElementChild !== groupEl) {
-      rowContainer.insertAdjacentElement('afterbegin', groupEl);
     }
   }
 
@@ -2204,39 +2286,74 @@
 
     window.HFS.watchState('lang', () => {
       if (!window.__puloDesktopActive) return;
-      syncMenuBarButton();
-      setTimeout(syncMenuBarButton, 100);
+      scheduleLangCheck(60);
+      startLangBurstCheck(3500);
     });
   }
 
   let menuWatchTimer = null;
+  function isMutationInsideNavOrHeader(mutation) {
+    const target = mutation.target && mutation.target.nodeType === 1
+      ? mutation.target
+      : (mutation.target && mutation.target.parentElement);
+    if (!target) return false;
+    if (target.id === 'pulo-menubar-group' || (target.closest && target.closest('#pulo-menubar-group'))) {
+      return false;
+    }
+    if (lockedNavRowContainer && (target === lockedNavRowContainer || lockedNavRowContainer.contains(target))) {
+      return true;
+    }
+    return isElementInsideNavBar(target);
+  }
+
   const menuDomObserver = new MutationObserver((mutations) => {
     if (!window.__puloDesktopActive) return;
-    const isSelfOnly = mutations.every(m => {
-      const target = m.target && m.target.nodeType === 1 ? m.target : m.target && m.target.parentElement;
-      return target && (target.id === 'pulo-menubar-group' || Boolean(target.closest && target.closest('#pulo-menubar-group')));
-    });
-    if (isSelfOnly) return;
+    const affectsNav = mutations.some(isMutationInsideNavOrHeader);
+    if (!affectsNav) return;
 
     clearTimeout(menuWatchTimer);
     menuWatchTimer = setTimeout(() => {
       syncMenuBarButton();
-    }, 80);
+      scheduleLangCheck(400);
+    }, 180);
   });
 
-  const langPollInterval = setInterval(() => {
+  let langPollTimer = null;
+  let langBurstTimer = null;
+  function scheduleLangCheck(delay = 300) {
     if (!window.__puloDesktopActive) return;
-    const detected = detectCurrentLang();
-    if (detected !== currentLang) {
-      syncMenuBarButton();
-    }
-  }, 500);
+    clearTimeout(langPollTimer);
+    langPollTimer = setTimeout(() => {
+      if (!window.__puloDesktopActive) return;
+      const detected = detectCurrentLang();
+      if (detected !== currentLang) {
+        syncMenuBarButton();
+      }
+    }, delay);
+  }
+
+  function startLangBurstCheck(durationMs = 4500) {
+    if (!window.__puloDesktopActive) return;
+    clearInterval(langBurstTimer);
+    const startAt = Date.now();
+    langBurstTimer = setInterval(() => {
+      if (!window.__puloDesktopActive || Date.now() - startAt > durationMs) {
+        clearInterval(langBurstTimer);
+        langBurstTimer = null;
+        return;
+      }
+      const detected = detectCurrentLang();
+      if (detected !== currentLang) {
+        syncMenuBarButton();
+      }
+    }, 250);
+  }
 
   function startMenuBarWatcher() {
     if (!window.__puloDesktopActive) return;
     const target = document.getElementById('root') || document.body;
     if (target) {
-      menuDomObserver.observe(target, { childList: true, subtree: true });
+      menuDomObserver.observe(target, { childList: true, subtree: true, characterData: false });
     }
     menuDomObserver.observe(document.documentElement, {
       attributes: true,
@@ -2503,8 +2620,13 @@
     }, 250);
   };
 
-  const handleUserActivity = () => {
-    if (!window.__puloDesktopActive || isWallpaperPaused) return;
+  const handleUserActivity = (e) => {
+    if (!window.__puloDesktopActive) return;
+    if (e && (e.type === 'mousedown' || e.type === 'click')) {
+      scheduleLangCheck(180);
+      startLangBurstCheck(2500);
+    }
+    if (isWallpaperPaused) return;
     resetIdleTimer();
   };
 
@@ -2524,6 +2646,11 @@
 
   const handleStorageEvent = (e) => {
     if (!window.__puloDesktopActive || !e) return;
+    if (e.key === 'hfs_settings') {
+      scheduleLangCheck(60);
+      startLangBurstCheck(3500);
+      return;
+    }
     if (e.key === PAUSED_STORAGE_KEY) {
       const nextPaused = readPersistedPausedState();
       if (nextPaused !== isWallpaperPaused) {
@@ -2550,8 +2677,10 @@
     clearTimeout(idleTimer);
     clearTimeout(resizeTimer);
     clearTimeout(pauseCleanupTimer);
-    clearInterval(langPollInterval);
+    clearTimeout(langPollTimer);
+    clearTimeout(langBurstTimer);
     clearTimeout(menuWatchTimer);
+    langBurstTimer = null;
     clearInterval(globalSwitchTimer);
     clearInterval(deviceHeartbeatTimer);
     globalSwitchTimer = null;
@@ -2629,12 +2758,14 @@
       initLayers();
       startMenuBarWatcher();
       syncMenuBarButton();
+      scheduleLangCheck(300);
       setTimeout(startGlobalPluginSwitchWatcher, 500);
     });
   } else {
     initLayers();
     startMenuBarWatcher();
     syncMenuBarButton();
+    scheduleLangCheck(300);
     setTimeout(startGlobalPluginSwitchWatcher, 500);
   }
 
@@ -2657,6 +2788,7 @@
         autoMeasureThemeExposure();
       }
       syncMenuBarButton();
+      scheduleLangCheck(200);
     }, 400);
     setTimeout(() => {
       if (!window.__puloDesktopActive) return;
