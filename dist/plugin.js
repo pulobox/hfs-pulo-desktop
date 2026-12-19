@@ -13,8 +13,8 @@
 //   4. 以各裝置設定值為基準，自動整合 Theme 底層測光與單張圖片明暗度動態微調。
 // =========================================================================
 
-exports.description = "pulo-desktop v3.0 - 流影浮光（閒置動態輪播桌布引擎） / Idle Slideshow Wallpaper Engine v3.0"
-exports.version = 3.0
+exports.description = "pulo-desktop - 流影浮光（閒置動態輪播桌布引擎） / Idle Slideshow Wallpaper Engine "
+exports.version = 4.0
 exports.apiRequired = 9.6
 exports.repo = "pulobox/hfs-pulo-desktop"
 exports.config = {
@@ -215,6 +215,40 @@ exports.init = api => {
     const CONFLICT_PLUGIN = 'pulo-1day-1pic'
     const allowedKeys = Object.keys(exports.config)
     let isDisablingConflict = false
+    const userWallpaperMap = new Map() // username -> { num, rev, updatedAt }
+
+    function handleSyncWallpaper(params, ctx) {
+        const { username } = getAdminUserInfo(ctx)
+        const fallbackUser = ctx && ctx.state ? String(api.getCurrentUsername(ctx) || '').trim() : ''
+        const activeUser = username || fallbackUser
+        if (!activeUser) {
+            return { ok: false, num: -1, rev: 0 }
+        }
+        const q = (params && typeof params === 'object') ? params : {}
+        const action = String(q.action || 'get')
+        let entry = userWallpaperMap.get(activeUser) || { num: -1, rev: 0, updatedAt: 0 }
+        if (action === 'set') {
+            const num = Number(q.num)
+            if (Number.isFinite(num) && num > 0) {
+                const cleanNum = Math.floor(num)
+                if (cleanNum !== entry.num) {
+                    entry = {
+                        num: cleanNum,
+                        rev: entry.rev + 1,
+                        updatedAt: Date.now()
+                    }
+                    userWallpaperMap.set(activeUser, entry)
+                }
+            }
+        }
+        return {
+            ok: true,
+            username: activeUser,
+            num: entry.num,
+            rev: entry.rev,
+            updatedAt: entry.updatedAt
+        }
+    }
 
     function getAdminUserInfo(ctx) {
         if (!ctx || !ctx.state) return { isAdmin: false, username: '' }
@@ -407,12 +441,20 @@ exports.init = api => {
             puloDesktop_presence(params, ctx) {
                 return handlePresence(params, ctx)
             },
+            syncWallpaper(params, ctx) {
+                return handleSyncWallpaper(params, ctx)
+            },
             getState(params, ctx) {
                 const { isAdmin, username } = getAdminUserInfo(ctx)
+                const fallbackUser = ctx && ctx.state ? String(api.getCurrentUsername(ctx) || '').trim() : ''
+                const activeUser = username || fallbackUser
+                const wpEntry = activeUser ? (userWallpaperMap.get(activeUser) || { num: -1, rev: 0 }) : { num: -1, rev: 0 }
                 return {
                     isAdmin,
                     adminUsername: username,
                     config: readLatestConfig(),
+                    wallpaperNum: wpEntry.num,
+                    wallpaperRev: wpEntry.rev,
                     activePlugin: pluginName,
                     enabledPlugins: getEnabledPluginsList(),
                 }
