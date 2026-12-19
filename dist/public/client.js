@@ -1,5 +1,5 @@
 // =========================================================================
-// 【pulo-desktop（流影浮光・閒置動態輪播桌布引擎 v3.0）】
+// 【pulo-desktop（流影浮光・閒置動態輪播桌布引擎）】
 // 互連配對：pulo-desktop ⇄ pulo-1day-1pic
 // 四組裝置參數完全獨立（desktop / phone / tablet / tv），各自擁有獨立鍵值與儲存
 // 以各裝置參數為基準，自動依 Theme 底層測光與單張圖片明暗度動態微調
@@ -94,11 +94,9 @@
       connectedTag: '已連線',
       activeTag: '目前生效中',
       nextBtn: '切換下一張',
-      resetBtn: '還原已儲存設定',
-      saveBtn: '儲存為全站設定',
+      saveExitBtn: '儲存並離開',
       savingBtn: '儲存中...',
-      toastRestored: '已還原為目前 HFS 後台儲存的參數',
-      toastSaved: '已成功寫入 HFS 3 全站設定！（各裝置重整皆生效）',
+      toastSaved: '已儲存並同步至全站！',
       toastSaveErr: '權限不足或儲存失敗',
       toastNetErr: '儲存至伺服器時發生錯誤',
       params: {
@@ -142,11 +140,9 @@
       connectedTag: 'Connected',
       activeTag: 'Active Now',
       nextBtn: 'Next Wallpaper',
-      resetBtn: 'Reset Saved',
-      saveBtn: 'Save Globally',
+      saveExitBtn: 'Save & Exit',
       savingBtn: 'Saving...',
-      toastRestored: 'Restored to saved HFS server settings',
-      toastSaved: 'Saved to HFS 3 global settings!',
+      toastSaved: 'Saved and synced globally!',
       toastSaveErr: 'Permission denied or save failed',
       toastNetErr: 'Error saving settings to server',
       params: {
@@ -254,6 +250,113 @@
   let remoteConnectedDevices = [];
   let isSettingsModalOpening = false;
   let lastRenderedStateKey = '';
+  let lastSyncedWallpaperRev = 0;
+
+  function reportSyncedWallpaper(num) {
+    if (!window.__puloDesktopActive || !hasLoggedInUser()) return;
+    if (!Number.isFinite(num) || num <= 0) return;
+    if (!window.HFS || typeof window.HFS.customRestCall !== 'function') return;
+    Promise.resolve(window.HFS.customRestCall('syncWallpaper', { action: 'set', num }))
+      .then(res => {
+        if (res && res.ok && typeof res.rev === 'number' && res.rev > lastSyncedWallpaperRev) {
+          lastSyncedWallpaperRev = res.rev;
+        }
+      })
+      .catch(() => {});
+  }
+
+  let pendingSyncedWallpaper = null;
+
+  async function applySyncedWallpaperByNum(targetNum, targetRev) {
+    if (!window.__puloDesktopActive || !hasLoggedInUser() || isWallpaperPaused || !layer1 || !layer2) return;
+    if (!Number.isFinite(targetNum) || targetNum <= 0) return;
+    if (targetNum === currentNum) {
+      if (typeof targetRev === 'number' && targetRev > lastSyncedWallpaperRev) {
+        lastSyncedWallpaperRev = targetRev;
+      }
+      pendingSyncedWallpaper = null;
+      return;
+    }
+    if (isTransitioning) {
+      pendingSyncedWallpaper = { num: targetNum, rev: targetRev };
+      return;
+    }
+
+    if (typeof targetRev === 'number' && targetRev > lastSyncedWallpaperRev) {
+      lastSyncedWallpaperRev = targetRev;
+    }
+    pendingSyncedWallpaper = null;
+    isTransitioning = true;
+    let scheduledUnlock = false;
+    try {
+      const res = await getOrLoadImage(targetNum);
+      if (!res.success || !window.__puloDesktopActive || isWallpaperPaused || !layer1 || !layer2) return;
+      const item = res;
+
+      const allowRotate = shouldRotatePortraitImage();
+      if (allowRotate && !item.landscapeUrl && !item.rotatedBlobUrl) {
+        const img = new Image();
+        await new Promise((resolve) => {
+          img.onload = async () => {
+            if (img.naturalHeight > img.naturalWidth) {
+              item.rotatedBlobUrl = await createRotatedImageBlobUrl(img);
+              if (item.rotatedBlobUrl) item.landscapeUrl = item.rotatedBlobUrl;
+            } else {
+              item.landscapeUrl = item.url;
+            }
+            resolve();
+          };
+          img.onerror = resolve;
+          img.src = item.url;
+        });
+      }
+
+      if (isWallpaperPaused || !window.__puloDesktopActive || !layer1 || !layer2) return;
+
+      const targetUrl = resolveWallpaperUrlForViewport(item);
+      const currentEl = activeLayer === 0 ? layer1 : layer2;
+      const nextEl = activeLayer === 0 ? layer2 : layer1;
+
+      nextEl.style.transition = 'none';
+      nextEl.style.opacity = '0';
+      nextEl.style.transform = 'scale(1.08)';
+      nextEl.style.backgroundImage = `url('${targetUrl}')`;
+      void nextEl.offsetWidth;
+
+      nextEl.style.transition = '';
+      nextEl.style.opacity = '1';
+      nextEl.style.transform = 'scale(1)';
+
+      currentEl.style.opacity = '0';
+      currentEl.style.transform = 'scale(1.03)';
+
+      activeLayer = activeLayer === 0 ? 1 : 0;
+      currentNum = item.num;
+
+      if (wallpaperInterval) {
+        clearInterval(wallpaperInterval);
+        wallpaperInterval = setInterval(changeWallpaper, intervalTime);
+      }
+
+      await applyCurrentWallpaperLuminance(item);
+
+      scheduledUnlock = true;
+      setTimeout(() => {
+        isTransitioning = false;
+        if (window.__puloDesktopActive && !isWallpaperPaused) {
+          if (pendingSyncedWallpaper && pendingSyncedWallpaper.num !== currentNum) {
+            const p = pendingSyncedWallpaper;
+            pendingSyncedWallpaper = null;
+            applySyncedWallpaperByNum(p.num, p.rev);
+          } else {
+            prepareNextWallpaper();
+          }
+        }
+      }, 2550);
+    } finally {
+      if (!scheduledUnlock) isTransitioning = false;
+    }
+  }
 
   let availableNumbers = [];
   const imageCache = new Map();
@@ -1076,6 +1179,12 @@
 
       activeLayer = activeLayer === 0 ? 1 : 0;
       currentNum = item.num;
+      reportSyncedWallpaper(currentNum);
+
+      if (wallpaperInterval) {
+        clearInterval(wallpaperInterval);
+        wallpaperInterval = setInterval(changeWallpaper, intervalTime);
+      }
 
       await applyCurrentWallpaperLuminance(item);
 
@@ -1083,7 +1192,13 @@
       setTimeout(() => {
         isTransitioning = false;
         if (window.__puloDesktopActive && !isWallpaperPaused) {
-          prepareNextWallpaper();
+          if (pendingSyncedWallpaper && pendingSyncedWallpaper.num !== currentNum) {
+            const p = pendingSyncedWallpaper;
+            pendingSyncedWallpaper = null;
+            applySyncedWallpaperByNum(p.num, p.rev);
+          } else {
+            prepareNextWallpaper();
+          }
         }
       }, 2550);
     } finally {
@@ -1238,6 +1353,7 @@
 
     if (firstResult.success) {
       currentNum = firstResult.num;
+      reportSyncedWallpaper(currentNum);
       await updateCurrentWallpaper();
       if (!isWallpaperPaused) {
         layer1.style.opacity = '1';
@@ -1650,6 +1766,8 @@
   }
 
   let activeModalEscHandler = null;
+  let hasUnsavedDraftChanges = false;
+  let modalSavedInSession = false;
 
   function closeSettingsModal() {
     if (activeModalEscHandler) {
@@ -1660,6 +1778,8 @@
     if (existing) {
       existing.remove();
     }
+    hasUnsavedDraftChanges = false;
+    modalSavedInSession = false;
     if (pendingRemoteConfig) {
       const cfgToApply = pendingRemoteConfig;
       pendingRemoteConfig = null;
@@ -1782,6 +1902,7 @@
             valBadge.textContent = formatted;
           }
 
+          hasUnsavedDraftChanges = true;
           const overrides = readAdminPreviewOverrides();
           overrides[def.key] = numVal;
           writeAdminPreviewOverrides(overrides);
@@ -1789,6 +1910,25 @@
           syncConfigFromHfs(true);
           trimMemoryCache();
           resetIdleTimer();
+
+          if (def.isSlider && window.HFS && typeof window.HFS.customRestCall === 'function') {
+            clearTimeout(window.__puloSliderSyncTimer);
+            window.__puloSliderSyncTimer = setTimeout(() => {
+              if (!window.__puloDesktopActive || !hasAdminPermission()) return;
+              const payload = { [def.key]: numVal };
+              Promise.resolve(window.HFS.customRestCall('saveConfig', payload))
+                .then(res => {
+                  if (res && res.ok) {
+                    const savedCfg = res.config || payload;
+                    latestServerOverrides = { ...latestServerOverrides, ...savedCfg };
+                    configSignature = buildConfigSignature(latestServerOverrides);
+                    clearAdminPreviewOverrides();
+                    hasUnsavedDraftChanges = false;
+                  }
+                })
+                .catch(() => {});
+            }, 320);
+          }
         });
 
         inputsMap[def.key] = { input, valBadge, def };
@@ -1810,30 +1950,10 @@
         changeWallpaper();
       };
 
-      const resetBtn = document.createElement('button');
-      resetBtn.type = 'button';
-      resetBtn.className = 'pulo-btn pulo-btn-secondary';
-      resetBtn.textContent = dict.resetBtn;
-      resetBtn.onclick = () => {
-        clearAdminPreviewOverrides();
-        const restored = readMergedConfig();
-        Object.keys(inputsMap).forEach(key => {
-          const { input, valBadge, def } = inputsMap[key];
-          input.value = String(restored[def.key]);
-          if (def.isSlider) {
-            valBadge.textContent = String(restored[def.key]);
-          }
-        });
-        syncConfigFromHfs(true);
-        trimMemoryCache();
-        resetIdleTimer();
-        if (window.HFS && window.HFS.toast) {
-          window.HFS.toast(dict.toastRestored, 'info');
-        }
-      };
+      hasUnsavedDraftChanges = false;
+      modalSavedInSession = false;
 
       footer.appendChild(nextBtn);
-      footer.appendChild(resetBtn);
 
       activeModalEscHandler = (e) => {
         if (e.key === 'Escape' || e.key === 'Esc') {
@@ -1846,22 +1966,25 @@
       document.addEventListener('keydown', activeModalEscHandler);
 
       if (window.HFS && typeof window.HFS.customRestCall === 'function') {
-        const saveServerBtn = document.createElement('button');
-        saveServerBtn.type = 'button';
-        saveServerBtn.className = 'pulo-btn pulo-btn-primary';
-        saveServerBtn.textContent = dict.saveBtn;
-        saveServerBtn.onclick = async () => {
+        const saveExitBtn = document.createElement('button');
+        saveExitBtn.type = 'button';
+        saveExitBtn.className = 'pulo-btn pulo-btn-primary';
+        saveExitBtn.textContent = dict.saveExitBtn;
+        saveExitBtn.onclick = async () => {
+          clearTimeout(window.__puloSliderSyncTimer);
           const payload = {};
           Object.keys(inputsMap).forEach(key => {
             const { input, def } = inputsMap[key];
             payload[def.key] = Number(input.value);
           });
-          saveServerBtn.disabled = true;
-          saveServerBtn.textContent = dict.savingBtn;
+          saveExitBtn.disabled = true;
+          saveExitBtn.textContent = dict.savingBtn;
           try {
             const res = await window.HFS.customRestCall('saveConfig', payload);
             if (res && res.ok) {
               clearAdminPreviewOverrides();
+              hasUnsavedDraftChanges = false;
+              modalSavedInSession = true;
               const savedCfg = res.config || payload;
               latestServerOverrides = { ...latestServerOverrides, ...savedCfg };
               configSignature = buildConfigSignature(latestServerOverrides);
@@ -1883,18 +2006,48 @@
             }
           } finally {
             if (document.getElementById('pulo-settings-backdrop')) {
-              saveServerBtn.disabled = false;
-              saveServerBtn.textContent = dict.saveBtn;
+              saveExitBtn.disabled = false;
+              saveExitBtn.textContent = dict.saveExitBtn;
             }
           }
         };
-        footer.appendChild(saveServerBtn);
+        footer.appendChild(saveExitBtn);
       }
 
       header.querySelector('.pulo-modal-close').onclick = closeSettingsModal;
       backdrop.addEventListener('click', (e) => {
         if (e.target === backdrop) closeSettingsModal();
       });
+
+      header.style.cursor = 'move';
+      let isDragging = false;
+      let dragStartX = 0, dragStartY = 0, origX = 0, origY = 0;
+      header.addEventListener('pointerdown', (e) => {
+        if (e.target && e.target.closest('.pulo-modal-close')) return;
+        isDragging = true;
+        const rect = modal.getBoundingClientRect();
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        origX = rect.left;
+        origY = rect.top;
+        modal.style.position = 'fixed';
+        modal.style.left = origX + 'px';
+        modal.style.top = origY + 'px';
+        modal.style.margin = '0';
+        header.setPointerCapture(e.pointerId);
+      });
+      header.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        const maxX = Math.max(8, window.innerWidth - modal.offsetWidth - 8);
+        const maxY = Math.max(8, window.innerHeight - modal.offsetHeight - 8);
+        modal.style.left = Math.max(8, Math.min(maxX, origX + dx)) + 'px';
+        modal.style.top = Math.max(8, Math.min(maxY, origY + dy)) + 'px';
+      });
+      const stopDrag = () => { isDragging = false; };
+      header.addEventListener('pointerup', stopDrag);
+      header.addEventListener('pointercancel', stopDrag);
 
       modal.appendChild(header);
       modal.appendChild(body);
@@ -2550,13 +2703,18 @@
     if (window.__puloDesktopActive && cachedStateRes && cachedStateRes.config && typeof cachedStateRes.config === 'object') {
       syncConfigFromStatePayload(cachedStateRes.config);
     }
+    if (window.__puloDesktopActive && hasLoggedInUser() && cachedStateRes && typeof cachedStateRes.wallpaperRev === 'number' && cachedStateRes.wallpaperNum > 0) {
+      if (cachedStateRes.wallpaperRev > lastSyncedWallpaperRev || (cachedStateRes.wallpaperNum !== currentNum && cachedStateRes.wallpaperRev >= lastSyncedWallpaperRev)) {
+        applySyncedWallpaperByNum(cachedStateRes.wallpaperNum, cachedStateRes.wallpaperRev);
+      }
+    }
   }
 
   function startGlobalPluginSwitchWatcher() {
     if (globalSwitchTimer) return;
     lastKnownEnabledListJson = readSavedEnabledPluginsJson();
     checkPluginSwitchAndReload();
-    globalSwitchTimer = setInterval(checkPluginSwitchAndReload, 1500);
+    globalSwitchTimer = setInterval(checkPluginSwitchAndReload, 800);
   }
 
   function triggerForegroundSwitchCheck() {
