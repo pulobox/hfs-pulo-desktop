@@ -1,4 +1,4 @@
-# HFS 3 雙模式智慧桌布插件套件（流影浮光 & 一日一圖）/ Dual-Mode Smart Wallpaper Plugins for HFS 3
+# HFS 3 雙模式智慧桌布插件套件（流影浮光 & 日影浮光）/ Dual-Mode Smart Wallpaper Plugins for HFS 3
 
 ![預覽圖 1](screenshots/1.png)
 ![預覽圖 2](screenshots/2.png)
@@ -16,35 +16,25 @@
 
 1. **`pulo-desktop`（流影浮光・閒置動態輪播桌布引擎）**：於頁面閒置達設定秒數後自動隨機交叉淡入輪播桌布，支援數字編號批次探測、記憶體快取上限管理，並整合圖片亮度微調。
 
-2. **`pulo-1day-1pic`（一日一圖 1\~31 日・日期對應桌布引擎）**：依每月日期（`1`～`31` 號）自動對應顯示 `1.webp`～`31.webp`，跨午夜自動換日，若當日缺圖則自動向前順延遞補。
+2. **`pulo-1day-1pic`（日影浮光 1\~31 日・日期對應桌布引擎）**：依每月日期（`1`～`31` 號）自動對應顯示 `1.webp`～`31.webp`，跨午夜自動換日，若當日缺圖則自動向前順延遞補。
 
 ### 目錄
 
 * [本版更新重點](#本版更新重點)
-
 * [功能特色](#功能特色)
-
 * [雙插件規格比較](#雙插件規格比較)
-
 * [目錄結構](#目錄結構)
-
 * [安裝與圖片放置方式](#安裝與圖片放置方式)
-
 * [後台切換與前台自動刷新](#後台切換與前台自動刷新)
-
 * [頂部工具列與管理員調參面板](#頂部工具列與管理員調參面板)
-
 * [常見問題 (FAQ)](#常見問題-faq)
-
 * [授權條款](#授權條款)
 
 ### 本版更新重點
 
-* **事件監聽器完整清理**：將 `popstate`、`hashchange`、`storage` 與 `beforeunload` 改為具名函式，並在 `__puloDesktopDeactivate()` 中與 `visibilitychange`、`pageshow`、`pagehide`、`focus`、`resize`、閒置互動監聽及 `pauseCleanupTimer` 一併移除，避免重複啟停或外掛切換時殘留監聽器。
-
-* **I18N 英文標籤統一**：於 `I18N.en.btnLabel` 直接定義為 `'Wallpaper'`，移除重複覆寫補丁，使英文語系下的功能列按鈕標籤與提示文字更一致。
-
-* **語系偵測順序最佳化**：透過 `normalizeLangTag()` 優先讀取 `HFS.state.lang` 與 `<html lang>`，再檢查 `HFS.t()` 與介面按鈕文字，最後回退至瀏覽器語系，降低頁面尚未渲染完成時的誤判機率。
+* **雙語同步與設定面板即時重繪**：`pulo-desktop` 英文主按鈕標籤統一為 `Wallpaper`；`pulo-1day-1pic` 支援在語系切換時即時重繪已開啟的設定視窗（包含標題、裝置群組、參數名稱與按鈕文字），同時保留使用者正在調整的滑桿或數值，並於窄螢幕加入長標題折行防護（`overflow-wrap: anywhere`）。
+* **語系偵測順序最佳化**：透過 `normalizeLangTag()` 優先讀取 `HFS.state.lang` 與 `<html lang>`，再檢查 `HFS.t()` 與介面按鈕文字，最後回退至瀏覽器語系，減少頁面尚未渲染完成時的誤判。
+* **事件監聽器成對清理**：將 `popstate`、`hashchange`、`storage` 與 `beforeunload` 改為具名函式，並在停用函式（`__puloDesktopDeactivate` / `__pulo1DayDeactivate`）中與 `visibilitychange`、`pageshow`、`pagehide`、`focus`、`resize`、閒置互動監聽及 `pauseCleanupTimer` 一併移除，避免重複啟停或切換外掛時殘留監聽器。
 
 ### 功能特色
 
@@ -58,20 +48,20 @@
 
 ### 雙插件規格比較
 
-| 項目 | `pulo-desktop`（流影浮光） | `pulo-1day-1pic`（一日一圖） | 
-| ----- | ----- | ----- | 
-| **版本** | `v2.0`（API 9.6+） | `v2.0`（API 9.6+） | 
-| **換圖邏輯** | 閒置達設定秒數後，隨機交叉淡入輪播 | 依當日日期（`1`～`31` 日）顯示對應桌布，跨午夜自動換日 | 
-| **圖片命名規則** | `1.webp`、`2.webp` … 連續數字編號（上限 `maxLimit`，預設 `200`） | `1.webp` ～ `31.webp`（若當日缺圖則自動向前順延遞補，最多 31 天） | 
-| **圖片存放路徑** | `/~/plugins/pulo-desktop/public/images/` | `/~/plugins/pulo-1day-1pic/public/images/` | 
-| **裝置與快取設定** | 支援四裝置獨立遮罩／暗化參數與各裝置記憶體快取上限 | 支援四裝置獨立遮罩／暗化參數（記憶體快取上限固定保留最近 4 張） | 
-| **面板快捷操作** | 「切換下一張」即時測試轉場 | 「下一日」／「今日」預覽切換各日桌布 | 
+| 項目 | `pulo-desktop`（流影浮光） | `pulo-1day-1pic`（日影浮光） |
+| ----- | ----- | ----- |
+| **版本** | `v2.0`（API 9.6+） | `v2.0`（API 9.6+） |
+| **換圖邏輯** | 閒置達設定秒數後，隨機交叉淡入輪播 | 依當日日期（`1`～`31` 日）顯示對應桌布，跨午夜自動換日 |
+| **圖片命名規則** | `1.webp`、`2.webp` … 連續數字編號（上限 `maxLimit`，預設 `200`） | `1.webp` ～ `31.webp`（若當日缺圖則自動向前順延遞補，最多 31 天） |
+| **圖片存放路徑** | `/~/plugins/pulo-desktop/public/images/` | `/~/plugins/pulo-1day-1pic/public/images/` |
+| **裝置與快取設定** | 支援四裝置獨立遮罩／暗化參數與各裝置記憶體快取上限 | 支援四裝置獨立遮罩／暗化參數（記憶體快取上限固定保留最近 4 張） |
+| **面板快捷操作** | 「切換下一張」即時測試轉場 | 預覽切換各日桌布 |
 
 ### 目錄結構
 
 將兩款插件放入 HFS 3 的 `plugins/` 資料夾後，結構如下：
 
-```
+```text
 hfs/
 └── plugins/
     ├── pulo-desktop/              # 流影浮光插件
@@ -81,18 +71,17 @@ hfs/
     │       ├── style.css          # 背景圖層、遮罩、工具列與調參面板樣式
     │       └── images/            # 放置 1.webp, 2.webp, ...（均來自 CC0）
     │
-    └── pulo-1day-1pic/            # 一日一圖插件
+    └── pulo-1day-1pic/            # 日影浮光插件
         ├── plugin.js              # 後端設定定義、權限驗證、presence 與插件狀態同步
         └── public/                # 前端靜態資源目錄
             ├── client.js          # 前端日期對應換圖、測光、自動旋轉與自動刷新
             ├── style.css          # 背景圖層、遮罩、工具列與調參面板樣式
             └── images/            # 放置 1.webp ~ 31.webp（均來自 CC0）
-
 ```
 
 ### 安裝與圖片放置方式
 
-1. **下載與解壓縮**：下載 `pulo-desktop-fixed-v9.zip`（或對應版本壓縮包）與 `pulo-1day-1pic` 套件，解壓縮後將 `pulo-desktop` 與 `pulo-1day-1pic` 資料夾放入 HFS 3 的 `plugins/` 目錄下。
+1. **下載與解壓縮**：下載 `pulo-desktop`（如 `pulo-desktop-fixed-v9.zip`）與 `pulo-1day-1pic`（如 `pulo-1day-1pic-fixed-v7.zip`）壓縮包，解壓縮後將 `pulo-desktop` 與 `pulo-1day-1pic` 資料夾放入 HFS 3 的 `plugins/` 目錄下。
 
 2. **放入 WebP 桌布**：`images` 下所有圖片均來自 CC0。
 
@@ -110,13 +99,13 @@ hfs/
 
 ### 頂部工具列與管理員調參面板
 
-前台頂部工具列會於視圖切換按鈕旁注入控制組（`[ ◉ ] [ 流影/日影 ] [ >> ]`，流影暫停時會自動隱藏設定鈕與 `>>` 下一張按鈕）：
+前台頂部工具列會於視圖切換按鈕旁注入控制組（`[ ◉ ] [ 流影/日影 ] [ >> ]`，桌布暫停時會自動隱藏設定鈕與 `>>` 按鈕）：
 
 * **`◉` 啟停燈號**：開啟（綠色）或暫停（紅色）桌布與暗化遮罩，並還原原本使用的 Theme 或 HFS 內建底色；暫停狀態會持久化保存。
 
-* **`流影` / `Wallpaper`（或 `日影`）調參按鈕（僅限管理員）**：開啟調參面板，支援中／英文同步顯示、拖曳滑桿或輸入數值即時預覽、點擊「還原已儲存設定」或「儲存為全站設定」寫入 HFS 3 後台設定；`pulo-1day-1pic` 面板內另提供「下一日」與「今日」預覽切換。
+* **`流影` / `Wallpaper` 或 `日影` / `Daily` 調參按鈕（僅限管理員）**：開啟調參面板，支援中／英文同步顯示、拖曳滑桿或輸入數值即時預覽、點擊「還原已儲存設定」或「儲存為全站設定」寫入 HFS 3 後台設定；`pulo-1day-1pic` 面板內另提供「下一日」與「今日」預覽切換。
 
-* **`>>` 下一張按鈕**：在 `pulo-desktop` 中可隨機切換下一張桌布；在 `pulo-1day-1pic` 中可預覽下一日桌布（流影暫停時會自動隱藏或維持鎖定）。
+* **`>>` 下一張按鈕**：在 `pulo-desktop` 中可隨機切換下一張桌布；在 `pulo-1day-1pic` 中可預覽下一日桌布（暫停時會自動隱藏或維持鎖定）。
 
 ### 常見問題 (FAQ)
 
@@ -149,30 +138,20 @@ Dual-mode smart wallpaper and auto-exposure plugins for **HFS 3 (HTTP File Serve
 ### Table of Contents
 
 * [Release Highlights](#release-highlights)
-
 * [Features](#features)
-
 * [Plugin Comparison](#plugin-comparison)
-
 * [Directory Structure](#directory-structure)
-
 * [Installation & Image Placement](#installation--image-placement)
-
 * [Admin Switching & Frontend Auto-Refresh](#admin-switching--frontend-auto-refresh)
-
 * [Toolbar Controls & Admin Tuning Modal](#toolbar-controls--admin-tuning-modal)
-
 * [FAQ](#faq)
-
 * [License](#license)
 
 ### Release Highlights
 
-* **Complete Event Listener Cleanup**: Converted `popstate`, `hashchange`, `storage`, and `beforeunload` into named handlers and removed them inside `__puloDesktopDeactivate()` alongside `visibilitychange`, `pageshow`, `pagehide`, `focus`, `resize`, idle activity listeners, and `pauseCleanupTimer` to prevent leftover listeners across activations or plugin switches.
-
-* **Unified English Button Label**: Defined `I18N.en.btnLabel` directly as `'Wallpaper'` and removed the trailing override patch so English toolbar labels and tooltips stay consistent.
-
-* **Improved Language Detection Order**: Added `normalizeLangTag()` to prioritize `HFS.state.lang` and `<html lang>`, check `HFS.t()` and toolbar button labels next, and fall back to browser locale to reduce misdetection before rendering completes.
+* **Bilingual Sync & Live Modal Refresh**: Unified `pulo-desktop`'s English toolbar label to `Wallpaper`; updated `pulo-1day-1pic` to refresh open modal labels (title, device groups, parameter labels, and footer buttons) on language changes without resetting active slider or input values, and added `overflow-wrap: anywhere` for long titles on narrow screens.
+* **Improved Language Detection Order**: Added `normalizeLangTag()` to prioritize `HFS.state.lang` and `<html lang>`, check `HFS.t()` and toolbar button text next, and fall back to browser locale before rendering completes.
+* **Paired Event Listener Cleanup**: Converted `popstate`, `hashchange`, `storage`, and `beforeunload` into named handlers and removed them inside deactivation hooks (`__puloDesktopDeactivate` / `__pulo1DayDeactivate`) along with `visibilitychange`, `pageshow`, `pagehide`, `focus`, `resize`, idle activity listeners, and `pauseCleanupTimer`.
 
 ### Features
 
@@ -186,20 +165,20 @@ Dual-mode smart wallpaper and auto-exposure plugins for **HFS 3 (HTTP File Serve
 
 ### Plugin Comparison
 
-| Item | `pulo-desktop` | `pulo-1day-1pic` | 
-| ----- | ----- | ----- | 
-| **Version** | `v2.0` (API 9.6+) | `v2.0` (API 9.6+) | 
-| **Switching Logic** | Random crossfade slideshow after idle timeout | Displays wallpaper for day `1`–`31` and updates across midnight | 
-| **Image Naming** | Sequential numbers `1.webp`, `2.webp`, … up to `maxLimit` (default `200`) | Day numbers `1.webp` – `31.webp` (falls back to prior days if missing) | 
-| **Image Directory** | `/~/plugins/pulo-desktop/public/images/` | `/~/plugins/pulo-1day-1pic/public/images/` | 
-| **Device & Cache** | Independent per-device opacity/dimming & cache size limits | Independent per-device opacity/dimming (keeps up to 4 recent day images) | 
-| **Modal Preview** | "Next Wallpaper" button to test transitions | "Next" and "Today" buttons to preview day wallpapers | 
+| Item | `pulo-desktop` | `pulo-1day-1pic` |
+| ----- | ----- | ----- |
+| **Version** | `v2.0` (API 9.6+) | `v2.0` (API 9.6+) |
+| **Switching Logic** | Random crossfade slideshow after idle timeout | Displays wallpaper for day `1`–`31` and updates across midnight |
+| **Image Naming** | Sequential numbers `1.webp`, `2.webp`, … up to `maxLimit` (default `200`) | Day numbers `1.webp` – `31.webp` (falls back to prior days if missing) |
+| **Image Directory** | `/~/plugins/pulo-desktop/public/images/` | `/~/plugins/pulo-1day-1pic/public/images/` |
+| **Device & Cache** | Independent per-device opacity/dimming & cache size limits | Independent per-device opacity/dimming (keeps up to 4 recent day images) |
+| **Modal Preview** | "Next Wallpaper" button to test transitions | to preview day wallpapers |
 
 ### Directory Structure
 
 After placing both plugins into HFS 3's `plugins/` folder:
 
-```
+```text
 hfs/
 └── plugins/
     ├── pulo-desktop/              # Idle slideshow plugin
@@ -215,12 +194,11 @@ hfs/
             ├── client.js          # Date mapping, exposure, rotation & reload logic
             ├── style.css          # Background layers, overlay, toolbar & modal styles
             └── images/            # Place 1.webp ~ 31.webp (all from CC0)
-
 ```
 
 ### Installation & Image Placement
 
-1. **Download & Extract**: Extract `pulo-desktop-fixed-v9.zip` (or the corresponding release archive) and the `pulo-1day-1pic` package into your HFS 3 `plugins/` directory.
+1. **Download & Extract**: Extract `pulo-desktop` (such as `pulo-desktop-fixed-v9.zip`) and `pulo-1day-1pic` (such as `pulo-1day-1pic-fixed-v7.zip`) archives into your HFS 3 `plugins/` directory.
 
 2. **Add WebP Wallpapers**: All images under `images` come from CC0.
 
@@ -242,9 +220,9 @@ The top toolbar injects a control group (`[ ◉ ] [ 流影/日影 ] [ >> ]`, hid
 
 * **`◉` Toggle Indicator**: Toggles the wallpaper and dimming layers on (green) or off (red) while restoring the underlying theme or HFS background; pause state is persisted.
 
-* **`Wallpaper` / `流影` (or `日影`) Tuning Button (Admin Only)**: Opens the tuning modal for zh/en synchronized display, real-time slider/number preview, resetting to saved settings, or saving globally to HFS 3 (`pulo-1day-1pic` also includes "Next" and "Today" preview buttons).
+* **`Wallpaper` / `流影` or `Daily` / `日影` Tuning Button (Admin Only)**: Opens the tuning modal for zh/en synchronized display, real-time slider/number preview, resetting to saved settings, or saving globally to HFS 3 (`pulo-1day-1pic` also includes "Next" and "Today" preview buttons).
 
-* **`>>` Next Button**: Switches to the next random wallpaper in `pulo-desktop` or previews the next day in `pulo-1day-1pic` (hidden or disabled while paused).
+* **`>>` Next Button**: Switches to the next random wallpaper in `pulo-desktop` or previews the next day in `pulo-1day-1pic` (hidden or locked while paused).
 
 ### FAQ
 
