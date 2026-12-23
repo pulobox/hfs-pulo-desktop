@@ -1,4 +1,4 @@
-/* 30秒觸發螢幕保護-「流影浮光 — 全主題通用自動測光＋圖片明暗微調版」（四裝置參數基準＋Theme與圖片明暗自動微調） */
+/* 「流影浮光 — 全主題通用自動測光＋圖片明暗微調版」＋ 日影 1~31 日模式選擇燈箱 */
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -18,7 +18,6 @@ html:not(.pulo-paused-mode) body {
   background-color: #000;
 }
 
-/* 關閉流影時，交還 html / body 原本底色給 Theme 或 HFS3 內建樣式 */
 html.pulo-paused-mode,
 html.pulo-paused-mode body {
   margin: 0;
@@ -27,7 +26,6 @@ html.pulo-paused-mode body {
   min-height: 100%;
 }
 
-/* 自訂深色半透明瀏覽器捲軸樣式，搭配桌布背景 */
 html:not(.pulo-paused-mode) ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -138,6 +136,8 @@ header, nav, .header, .navbar, .top-bar, [role="banner"], [role="navigation"] {
   flex-direction: column;
   overflow: hidden;
   font-family: system-ui, -apple-system, sans-serif;
+  transform: translateZ(0);
+  will-change: transform;
 }
 
 .pulo-modal-header {
@@ -231,6 +231,8 @@ header, nav, .header, .navbar, .top-bar, [role="banner"], [role="navigation"] {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .pulo-group-header {
@@ -282,6 +284,7 @@ header, nav, .header, .navbar, .top-bar, [role="banner"], [role="navigation"] {
 .pulo-field-row.pulo-field-active {
   background: rgba(59, 130, 246, 0.12);
   border-color: rgba(96, 165, 250, 0.35);
+  contain: layout style;
 }
 
 .pulo-field-label-wrap {
@@ -316,6 +319,8 @@ header, nav, .header, .navbar, .top-bar, [role="banner"], [role="navigation"] {
   border-radius: 4px;
   color: #93c5fd;
   font-size: 12px;
+  min-width: 42px;
+  text-align: center;
 }
 
 .pulo-field-number {
@@ -332,6 +337,7 @@ header, nav, .header, .navbar, .top-bar, [role="banner"], [role="navigation"] {
   width: 100%;
   accent-color: #60a5fa;
   cursor: pointer;
+  touch-action: pan-x;
 }
 
 .pulo-modal-footer {
@@ -377,13 +383,11 @@ header, nav, .header, .navbar, .top-bar, [role="banner"], [role="navigation"] {
   background: #1d4ed8;
 }
 
-/* 僅保護外掛本身的按鈕組維持單排、不換行；上方麵包屑與按鈕完全交給 HFS3 原始排版 */
 .pulo-menubar-group,
 .pulo-menubar-group button {
   white-space: nowrap !important;
 }
 
-/* 流影控制按鈕組：[ ◉ ] [ 流影 ] [ >> ] — 強制固定在工具列最左第一位 */
 .pulo-menubar-group {
   display: inline-flex !important;
   align-items: center !important;
@@ -422,7 +426,6 @@ header, nav, .header, .navbar, .top-bar, [role="banner"], [role="navigation"] {
   line-height: 1 !important;
 }
 
-/* ◉ 開啟狀態：綠色燈號（含 :hover / :focus / :active 覆蓋手機觸控殘留） */
 #pulo-menubar-stop-btn.is-running-active,
 #pulo-menubar-stop-btn.is-running-active:hover,
 #pulo-menubar-stop-btn.is-running-active:focus,
@@ -435,7 +438,6 @@ header, nav, .header, .navbar, .top-bar, [role="banner"], [role="navigation"] {
   font-variant-emoji: text !important;
 }
 
-/* ◉ 關閉狀態：紅色燈號（含 :hover / :focus / :active 覆蓋手機觸控殘留） */
 #pulo-menubar-stop-btn.is-paused-active,
 #pulo-menubar-stop-btn.is-paused-active:hover,
 #pulo-menubar-stop-btn.is-paused-active:focus,
@@ -448,13 +450,11 @@ header, nav, .header, .navbar, .top-bar, [role="banner"], [role="navigation"] {
   font-variant-emoji: text !important;
 }
 
-/* 當流影關閉時，自動隱藏流影設定按鈕與 >> 下一張按鈕 */
 #pulo-menubar-btn.is-hidden-when-paused,
 .pulo-menubar-next-btn.is-hidden-when-paused {
   display: none !important;
 }
 
-/* 暫停流影模式：平滑淡出桌布與黑紗（2.5s 與 changeWallpaper 同步），尾聲再隱藏元素避免瞬間跳變 */
 html.pulo-paused-mode .bg-layer {
   opacity: 0 !important;
   visibility: hidden !important;
@@ -465,4 +465,133 @@ html.pulo-paused-mode .bg-overlay {
   opacity: 0 !important;
   visibility: hidden !important;
   transition: opacity 2.5s ease-in-out, background-color 2.5s ease-in-out, visibility 0s linear 2.5s !important;
+}
+
+html.pulo-slider-dragging .bg-overlay {
+  transition: none !important;
+}
+
+/* 模式選擇燈箱（長按主按鈕開啟） */
+.pulo-mode-picker-card {
+  max-width: 390px;
+  background: rgba(24, 26, 31, 0.95);
+  border-color: rgba(251, 146, 60, 0.35);
+}
+
+.pulo-mode-picker-card .pulo-modal-header {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 12px 44px;
+}
+
+.pulo-mode-picker-card .pulo-modal-title-wrap {
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.pulo-mode-picker-card .pulo-modal-close {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.pulo-mode-picker-title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  text-align: center;
+}
+
+.pulo-mode-title-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fb923c;
+  font-size: 15px;
+  line-height: 1;
+  text-shadow: 0 0 10px rgba(251, 146, 60, 0.55);
+  flex-shrink: 0;
+}
+
+.pulo-mode-title-short {
+  display: none;
+}
+
+.pulo-modal-backdrop.is-compact-title .pulo-mode-title-full {
+  display: none;
+}
+
+.pulo-modal-backdrop.is-compact-title .pulo-mode-title-short {
+  display: inline;
+}
+
+@media (max-width: 420px) {
+  .pulo-mode-title-full {
+    display: none;
+  }
+  .pulo-mode-title-short {
+    display: inline;
+  }
+}
+
+.pulo-mode-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pulo-mode-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f3f4f6;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.pulo-mode-option:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.pulo-mode-option.is-active {
+  border-color: rgba(96, 165, 250, 0.85);
+  background: rgba(37, 99, 235, 0.28);
+}
+
+.pulo-mode-sub {
+  font-size: 12px;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+.pulo-mode-check {
+  font-size: 15px;
+  font-weight: 700;
+  color: #60a5fa;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .pulo-modal-card {
+    background: rgba(24, 26, 31, 0.94);
+  }
+  .pulo-modal-backdrop {
+    background: rgba(0, 0, 0, 0.35);
+  }
 }
