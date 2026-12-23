@@ -1,20 +1,13 @@
 // =========================================================================
-// 【pulo-desktop（流影浮光・閒置動態輪播桌布引擎）】
-// 互連配對：pulo-desktop ⇄ pulo-1day-1pic
-// 互連與關聯機制：
-//   1. 可同時下載安裝於 HFS3，共用全主題自動測光（native/auto dark）與
-//      跨裝置即時心跳同步（customRest presence，僅限已登入後台管理員權限裝置，
-//      預設電腦端基準＋動態增減已驗證管理員裝置「登入者名稱＋裝置」參數）。
-//   2. 雙向互斥連動（一開一關）：後端啟動時自動修改 enable_plugins 停用另一方，
-//      前端透過 __pulo1DayDeactivate() 立即清除舊圖層、計時器與狀態，
-//      並由 getState 輪詢偵測啟停切換自動刷新，確保雙引擎絕不同時運作衝突。
-//   3. 四組裝置參數完全獨立（電腦 desktop / 手機 phone / 平板 tablet / 電視 tv），
-//      各裝置擁有各自專屬的快取張數與遮罩／暗化參數鍵值，互不覆蓋影響。
-//   4. 以各裝置設定值為基準，自動整合 Theme 底層測光與單張圖片明暗度動態微調。
+// 【pulo-desktop（流影浮光・閒置動態輪播桌布引擎＋日影 1~31 日模式）】
+// 1. 預設載入執行「流影」（閒置輪播），短按開完整調參面板，長按開模式選擇燈箱。
+// 2. 完整保留四組裝置獨立參數（desktop / phone / tablet / tv）、
+//    全主題自動測光、單張圖片明暗微調與跨裝置即時心跳同步。
+// 3. 已移除雙向互斥停用與後台互關（呼吸偵測）邏輯，改由前端燈箱直接切換。
 // =========================================================================
 
-exports.description = "pulo-desktop - 流影浮光（閒置動態輪播桌布引擎） / Idle Slideshow Wallpaper Engine "
-exports.version = 4.0
+exports.description = "pulo-desktop - 流影浮光（閒置輪播＋日影 1~31 日模式）"
+exports.version = 5.0
 exports.apiRequired = 9.6
 exports.repo = "pulobox/hfs-pulo-desktop"
 exports.config = {
@@ -63,7 +56,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: 'Base dark overlay opacity on desktop with native dark themes (default: 0.45) / 電腦端有自帶濃黑底主題時的黑紗遮罩透明度基準值（預設 0.45）'
+        helperText: 'Base dark overlay opacity on desktop with native dark themes (default: 0.45)'
     },
     darkModeOverlayOpacity: {
         label: '電腦端無黑底主題黑紗濃度 / Desktop Auto Dark Overlay (0~1)',
@@ -73,7 +66,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: 'Base dark veil opacity on desktop without native dark themes (default: 0.72) / 電腦端無自帶濃黑底主題時的黑紗遮罩濃度基準值（預設 0.72）'
+        helperText: 'Base dark veil opacity on desktop without native dark themes (default: 0.72)'
     },
     darkModeOpacity: {
         label: '電腦端無黑底面板暗化濃度 / Desktop Panel Dimming (0~1)',
@@ -83,7 +76,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: 'Base #root / .app / main dimming on desktop without native dark themes (default: 0.45) / 電腦端無自帶濃黑底主題時，#root / .app / main 的黑色半透明濃度基準值（預設 0.45）'
+        helperText: 'Base #root / .app / main dimming on desktop without native dark themes (default: 0.45)'
     },
 
     // 2. 手機端（phone）獨立參數
@@ -104,7 +97,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: 'Base dark overlay opacity on mobile with native dark themes (default: 0.52) / 手機端有自帶濃黑底主題時的黑紗遮罩濃度基準值（預設 0.52）'
+        helperText: 'Base dark overlay opacity on mobile with native dark themes (default: 0.52)'
     },
     mobileDarkOverlayOpacity: {
         label: '手機端無黑底強效黑紗濃度 / Mobile Auto Dark Overlay (0~1)',
@@ -114,7 +107,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: 'Strong dark veil opacity on mobile without native dark themes (default: 0.82) / 手機端無自帶濃黑底主題時的強效黑紗濃度基準值（預設 0.82）'
+        helperText: 'Strong dark veil opacity on mobile without native dark themes (default: 0.82)'
     },
     mobileContainerOpacity: {
         label: '手機端無黑底面板暗化濃度 / Mobile Panel Dimming (0~1)',
@@ -124,7 +117,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: 'Base #root / .app / main dimming on mobile without native dark themes (default: 0.55) / 手機端無自帶濃黑底主題時，#root / .app / main 的黑色半透明濃度基準值（預設 0.55）'
+        helperText: 'Base #root / .app / main dimming on mobile without native dark themes (default: 0.55)'
     },
 
     // 3. 平板端（tablet）獨立參數
@@ -145,7 +138,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: 'Base dark overlay opacity on tablet with native dark themes (default: 0.48) / 平板端有自帶濃黑底主題時的黑紗遮罩透明度基準值（預設 0.48）'
+        helperText: 'Base dark overlay opacity on tablet with native dark themes (default: 0.48)'
     },
     tabletDarkOverlayOpacity: {
         label: '平板端無黑底主題黑紗濃度 / Tablet Auto Dark Overlay (0~1)',
@@ -155,7 +148,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: 'Base dark veil opacity on tablet without native dark themes (default: 0.75) / 平板端無自帶濃黑底主題時的黑紗遮罩濃度基準值（預設 0.75）'
+        helperText: 'Base dark veil opacity on tablet without native dark themes (default: 0.75)'
     },
     tabletContainerOpacity: {
         label: '平板端無黑底面板暗化濃度 / Tablet Panel Dimming (0~1)',
@@ -165,7 +158,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: 'Base #root / .app / main dimming on tablet without native dark themes (default: 0.48) / 平板端無自帶濃黑底主題時，#root / .app / main 的黑色半透明濃度基準值（預設 0.48）'
+        helperText: 'Base #root / .app / main dimming on tablet without native dark themes (default: 0.48)'
     },
 
     // 4. 電視端（tv）獨立參數
@@ -186,7 +179,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: 'Base dark overlay opacity on TV with native dark themes (default: 0.45) / 電視端有自帶濃黑底主題時的黑紗遮罩透明度基準值（預設 0.45）'
+        helperText: 'Base dark overlay opacity on TV with native dark themes (default: 0.45)'
     },
     tvDarkOverlayOpacity: {
         label: '電視端無黑底主題黑紗濃度 / TV Auto Dark Overlay (0~1)',
@@ -196,7 +189,7 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: 'Base dark veil opacity on TV without native dark themes (default: 0.72) / 電視端無自帶濃黑底主題時的黑紗遮罩濃度基準值（預設 0.72）'
+        helperText: 'Base dark veil opacity on TV without native dark themes (default: 0.72)'
     },
     tvContainerOpacity: {
         label: '電視端無黑底面板暗化濃度 / TV Panel Dimming (0~1)',
@@ -206,49 +199,18 @@ exports.config = {
         max: 1,
         step: 0.05,
         frontend: true,
-        helperText: 'Base #root / .app / main dimming on TV without native dark themes (default: 0.45) / 電視端無自帶濃黑底主題時，#root / .app / main 的黑色半透明濃度基準值（預設 0.45）'
+        helperText: 'Base #root / .app / main dimming on TV without native dark themes (default: 0.45)'
     }
 }
 
 exports.init = api => {
     const pluginName = typeof api.getPluginName === 'function' ? api.getPluginName() : 'pulo-desktop'
-    const CONFLICT_PLUGIN = 'pulo-1day-1pic'
     const allowedKeys = Object.keys(exports.config)
-    let isDisablingConflict = false
     const userWallpaperMap = new Map() // username -> { num, rev, updatedAt }
-
-    function handleSyncWallpaper(params, ctx) {
-        const { username } = getAdminUserInfo(ctx)
-        const fallbackUser = ctx && ctx.state ? String(api.getCurrentUsername(ctx) || '').trim() : ''
-        const activeUser = username || fallbackUser
-        if (!activeUser) {
-            return { ok: false, num: -1, rev: 0 }
-        }
-        const q = (params && typeof params === 'object') ? params : {}
-        const action = String(q.action || 'get')
-        let entry = userWallpaperMap.get(activeUser) || { num: -1, rev: 0, updatedAt: 0 }
-        if (action === 'set') {
-            const num = Number(q.num)
-            if (Number.isFinite(num) && num > 0) {
-                const cleanNum = Math.floor(num)
-                if (cleanNum !== entry.num) {
-                    entry = {
-                        num: cleanNum,
-                        rev: entry.rev + 1,
-                        updatedAt: Date.now()
-                    }
-                    userWallpaperMap.set(activeUser, entry)
-                }
-            }
-        }
-        return {
-            ok: true,
-            username: activeUser,
-            num: entry.num,
-            rev: entry.rev,
-            updatedAt: entry.updatedAt
-        }
-    }
+    const userDayMap = new Map()       // username -> { day, rev, updatedAt }
+    const userModeMap = new Map()      // username -> { mode, rev, updatedAt }
+    const userConfigMap = new Map()    // username -> { config, rev, updatedAt }
+    const userPreviewMap = new Map()   // username -> { overrides, rev, updatedAt }
 
     function getAdminUserInfo(ctx) {
         if (!ctx || !ctx.state) return { isAdmin: false, username: '' }
@@ -265,6 +227,102 @@ exports.init = api => {
 
     function checkIsAdmin(ctx) {
         return getAdminUserInfo(ctx).isAdmin
+    }
+
+    function handleSyncWallpaper(params, ctx) {
+        const { username } = getAdminUserInfo(ctx)
+        const fallbackUser = ctx && ctx.state ? String(api.getCurrentUsername(ctx) || '').trim() : ''
+        const activeUser = username || fallbackUser
+        if (!activeUser) return { ok: false, num: -1, rev: 0 }
+
+        const q = (params && typeof params === 'object') ? params : {}
+        const action = String(q.action || 'get')
+        let entry = userWallpaperMap.get(activeUser) || { num: -1, rev: 0, updatedAt: 0 }
+        if (action === 'set') {
+            const num = Number(q.num)
+            if (Number.isFinite(num) && num > 0) {
+                const cleanNum = Math.floor(num)
+                if (cleanNum !== entry.num) {
+                    entry = { num: cleanNum, rev: entry.rev + 1, updatedAt: Date.now() }
+                    userWallpaperMap.set(activeUser, entry)
+                }
+            }
+        }
+        return { ok: true, username: activeUser, num: entry.num, rev: entry.rev, updatedAt: entry.updatedAt }
+    }
+
+    function handleSyncDay(params, ctx) {
+        const { username } = getAdminUserInfo(ctx)
+        const fallbackUser = ctx && ctx.state ? String(api.getCurrentUsername(ctx) || '').trim() : ''
+        const activeUser = username || fallbackUser
+        if (!activeUser) return { ok: false, day: -1, rev: 0 }
+
+        const q = (params && typeof params === 'object') ? params : {}
+        const action = String(q.action || 'get')
+        let entry = userDayMap.get(activeUser) || { day: -1, rev: 0, updatedAt: 0 }
+        if (action === 'set') {
+            const dayNum = Number(q.day)
+            if (Number.isFinite(dayNum) && dayNum >= 1 && dayNum <= 31) {
+                const cleanDay = Math.floor(dayNum)
+                if (cleanDay !== entry.day) {
+                    entry = { day: cleanDay, rev: entry.rev + 1, updatedAt: Date.now() }
+                    userDayMap.set(activeUser, entry)
+                }
+            }
+        } else if (action === 'clear' && entry.day !== -1) {
+            entry = { day: -1, rev: entry.rev + 1, updatedAt: Date.now() }
+            userDayMap.set(activeUser, entry)
+        }
+        return { ok: true, username: activeUser, day: entry.day, rev: entry.rev, updatedAt: entry.updatedAt }
+    }
+
+    function handleSyncMode(params, ctx) {
+        const { username } = getAdminUserInfo(ctx)
+        const fallbackUser = ctx && ctx.state ? String(api.getCurrentUsername(ctx) || '').trim() : ''
+        const activeUser = username || fallbackUser
+        if (!activeUser) return { ok: false, mode: 'idle', rev: 0 }
+
+        const q = (params && typeof params === 'object') ? params : {}
+        const action = String(q.action || 'get')
+        let entry = userModeMap.get(activeUser) || { mode: 'idle', rev: 0, updatedAt: 0 }
+        if (action === 'set') {
+            const rawMode = String(q.mode || '').toLowerCase()
+            const nextMode = rawMode === 'daily' ? 'daily' : 'idle'
+            if (nextMode !== entry.mode) {
+                entry = { mode: nextMode, rev: entry.rev + 1, updatedAt: Date.now() }
+                userModeMap.set(activeUser, entry)
+            }
+        }
+        return { ok: true, username: activeUser, mode: entry.mode, rev: entry.rev, updatedAt: entry.updatedAt }
+    }
+
+    function handleSyncPreview(params, ctx) {
+        const { isAdmin, username } = getAdminUserInfo(ctx)
+        const fallbackUser = ctx && ctx.state ? String(api.getCurrentUsername(ctx) || '').trim() : ''
+        const activeUser = username || fallbackUser
+        if (!activeUser) return { ok: false, overrides: {}, rev: 0 }
+
+        const q = (params && typeof params === 'object') ? params : {}
+        const action = String(q.action || 'get')
+        let entry = userPreviewMap.get(activeUser) || { overrides: {}, rev: 0, updatedAt: 0 }
+
+        if (action === 'set' && isAdmin && q.overrides && typeof q.overrides === 'object') {
+            const cleanOverrides = {}
+            for (const key of allowedKeys) {
+                if (q.overrides[key] !== undefined) {
+                    const parsed = Number(q.overrides[key])
+                    if (Number.isFinite(parsed)) {
+                        cleanOverrides[key] = clampConfigValue(key, parsed)
+                    }
+                }
+            }
+            entry = { overrides: cleanOverrides, rev: entry.rev + 1, updatedAt: Date.now() }
+            userPreviewMap.set(activeUser, entry)
+        } else if (action === 'clear' && isAdmin) {
+            entry = { overrides: {}, rev: entry.rev + 1, updatedAt: Date.now() }
+            userPreviewMap.set(activeUser, entry)
+        }
+        return { ok: true, username: activeUser, overrides: entry.overrides, rev: entry.rev, updatedAt: entry.updatedAt }
     }
 
     const connectedDevices = new Map()
@@ -292,11 +350,7 @@ exports.init = api => {
 
         if (isAdmin) {
             if (action === 'heartbeat' && clientId) {
-                connectedDevices.set(clientId, {
-                    category,
-                    username: username || 'admin',
-                    lastSeen: now
-                })
+                connectedDevices.set(clientId, { category, username: username || 'admin', lastSeen: now })
             } else if (action === 'leave' && clientId) {
                 connectedDevices.delete(clientId)
             }
@@ -315,10 +369,7 @@ exports.init = api => {
                 const dedupeKey = `${safeUser}::${info.category}`
                 if (!seenUserCat.has(dedupeKey)) {
                     seenUserCat.add(dedupeKey)
-                    devicesList.push({
-                        username: safeUser,
-                        category: info.category
-                    })
+                    devicesList.push({ username: safeUser, category: info.category })
                 }
             }
         }
@@ -329,56 +380,6 @@ exports.init = api => {
             devices: isAdmin ? devicesList : [],
             count: isAdmin ? connectedDevices.size : 0,
             ts: now
-        }
-    }
-
-    function tryDisableConflictPlugin() {
-        if (isDisablingConflict) return
-        isDisablingConflict = true
-        try {
-            const enabledList = typeof api.getHfsConfig === 'function'
-                ? api.getHfsConfig('enable_plugins')
-                : null
-            if (!Array.isArray(enabledList) || !enabledList.includes(CONFLICT_PLUGIN)) {
-                return
-            }
-            const nextEnabledList = enabledList.filter(name => name !== CONFLICT_PLUGIN)
-
-            if (typeof api.require === 'function') {
-                let updated = false
-                try {
-                    const pluginsMod = api.require('./plugins')
-                    if (pluginsMod && typeof pluginsMod.enablePlugin === 'function') {
-                        pluginsMod.enablePlugin(CONFLICT_PLUGIN, false)
-                        updated = true
-                    }
-                } catch (e) {}
-
-                if (!updated) {
-                    try {
-                        const cfgMod = api.require('./config')
-                        if (cfgMod && cfgMod.enablePlugins && typeof cfgMod.enablePlugins.set === 'function') {
-                            cfgMod.enablePlugins.set(nextEnabledList)
-                        }
-                    } catch (e) {}
-                }
-            }
-        } catch (e) {
-        } finally {
-            setTimeout(() => {
-                isDisablingConflict = false
-            }, 500)
-        }
-    }
-
-    tryDisableConflictPlugin()
-
-    function getEnabledPluginsList() {
-        try {
-            const list = typeof api.getHfsConfig === 'function' ? api.getHfsConfig('enable_plugins') : null
-            return Array.isArray(list) ? list : []
-        } catch (e) {
-            return []
         }
     }
 
@@ -415,7 +416,17 @@ exports.init = api => {
                 }
             }
         }
-        return { ok: true, config: readLatestConfig() }
+        const latestCfg = readLatestConfig()
+        const { username } = getAdminUserInfo(ctx)
+        const fallbackUser = ctx && ctx.state ? String(api.getCurrentUsername(ctx) || '').trim() : ''
+        const activeUser = username || fallbackUser
+        let configRev = 0
+        if (activeUser) {
+            const prev = userConfigMap.get(activeUser) || { config: {}, rev: 0, updatedAt: 0 }
+            configRev = prev.rev + 1
+            userConfigMap.set(activeUser, { config: latestCfg, rev: configRev, updatedAt: Date.now() })
+        }
+        return { ok: true, config: latestCfg, configRev }
     }
 
     return {
@@ -427,36 +438,42 @@ exports.init = api => {
                 ...config,
                 ...readLatestConfig(),
                 folder: '/~/plugins/' + pluginName + '/images/',
+                dailyFolder: '/~/plugins/pulo-1day-1pic/images/',
                 ext: '.webp',
                 isAdmin,
                 adminUsername: username,
                 activePlugin: pluginName,
-                enabledPlugins: getEnabledPluginsList(),
             }
         },
         customRest: {
-            presence(params, ctx) {
-                return handlePresence(params, ctx)
-            },
-            puloDesktop_presence(params, ctx) {
-                return handlePresence(params, ctx)
-            },
-            syncWallpaper(params, ctx) {
-                return handleSyncWallpaper(params, ctx)
-            },
+            presence(params, ctx) { return handlePresence(params, ctx) },
+            puloDesktop_presence(params, ctx) { return handlePresence(params, ctx) },
+            syncWallpaper(params, ctx) { return handleSyncWallpaper(params, ctx) },
+            syncDay(params, ctx) { return handleSyncDay(params, ctx) },
+            syncMode(params, ctx) { return handleSyncMode(params, ctx) },
+            syncPreview(params, ctx) { return handleSyncPreview(params, ctx) },
             getState(params, ctx) {
                 const { isAdmin, username } = getAdminUserInfo(ctx)
                 const fallbackUser = ctx && ctx.state ? String(api.getCurrentUsername(ctx) || '').trim() : ''
                 const activeUser = username || fallbackUser
                 const wpEntry = activeUser ? (userWallpaperMap.get(activeUser) || { num: -1, rev: 0 }) : { num: -1, rev: 0 }
+                const dayEntry = activeUser ? (userDayMap.get(activeUser) || { day: -1, rev: 0 }) : { day: -1, rev: 0 }
+                const modeEntry = activeUser ? (userModeMap.get(activeUser) || { mode: 'idle', rev: 0 }) : { mode: 'idle', rev: 0 }
+                const cfgEntry = activeUser ? (userConfigMap.get(activeUser) || { config: {}, rev: 0 }) : { config: {}, rev: 0 }
                 return {
                     isAdmin,
                     adminUsername: username,
                     config: readLatestConfig(),
+                    configRev: cfgEntry.rev,
+                    previewOverrides: (activeUser && userPreviewMap.get(activeUser)) ? userPreviewMap.get(activeUser).overrides : {},
+                    previewRev: (activeUser && userPreviewMap.get(activeUser)) ? userPreviewMap.get(activeUser).rev : 0,
                     wallpaperNum: wpEntry.num,
                     wallpaperRev: wpEntry.rev,
+                    dayNum: dayEntry.day,
+                    dayRev: dayEntry.rev,
+                    mode: modeEntry.mode,
+                    modeRev: modeEntry.rev,
                     activePlugin: pluginName,
-                    enabledPlugins: getEnabledPluginsList(),
                 }
             },
             saveConfig: handleSaveConfig,
