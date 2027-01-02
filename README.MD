@@ -1,8 +1,8 @@
 # pulo-desktop (v7.0)
 
-> **注意：** 透過 HFS 3 後台更新外掛時，`public/images/` 會被清空圖庫；若要保存，請先將圖片移至 `storage/images/`（或 `storage/daily-images/`）。
+> **注意：** 透過 HFS 3 後台更新外掛時，`public/images/` 會被清空圖庫；若要保存，請先將圖片移至 `storage/images/`）。
 >
-> **Note:** Updating the plugin via the HFS 3 backend will clear the image library in `public/images/`. To preserve your images, please move them to `storage/images/` (or `storage/daily-images/`) beforehand.
+> **Note:** Updating the plugin via the HFS 3 backend will clear the image library in `public/images/`. To preserve your images, please move them to `storage/images/` beforehand.
 
 HFS 3 桌面桌布輪播（流影）與日影（1~31 日）外掛。
 
@@ -44,7 +44,7 @@ HFS 3 桌面桌布輪播（流影）與日影（1~31 日）外掛。
 
 # pulo-desktop (v7.0) — English Documentation
 
-> **Note:** Updating the plugin via the HFS 3 backend will clear the image library in `public/images/`. To preserve your images, please move them to `storage/images/` (or `storage/daily-images/`) beforehand.
+> **Note:** Updating the plugin via the HFS 3 backend will clear the image library in `public/images/`. To preserve your images, please move them to `storage/images/` beforehand.
 
 # Note: Updating the plugin via the HFS 3 backend will clear the `public/images/` directory or overwrite the default image library provided by the original author.
  To preserve your images, please move them to `storage/images/` beforehand.
