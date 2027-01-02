@@ -625,11 +625,13 @@ exports.init = api => {
                 ext,
                 availableNumbers: imgInfo.availableNumbers,
                 storageNumbers: imgInfo.storageNumbers,
+                dailyStorageNumbers: imgInfo.dailyStorageNumbers,
                 isAdmin,
                 adminUsername: username,
                 activePlugin: pluginName,
                 notifyChannel: NOTIFY_CHANNEL,
                 storagePathHint: storageImagesDir,
+                storageDailyPathHint: storageDailyImagesDir,
             }
         },
         customRest: {
@@ -705,6 +707,7 @@ exports.init = api => {
                     modeRev: modeEntry.rev,
                     availableNumbers: imgInfo.availableNumbers,
                     storageNumbers: imgInfo.storageNumbers,
+                    dailyStorageNumbers: imgInfo.dailyStorageNumbers,
                     activePlugin: pluginName,
                     notifyChannel: NOTIFY_CHANNEL,
                 }
