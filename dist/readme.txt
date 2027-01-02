@@ -1,8 +1,8 @@
 # pulo-desktop (v7.0)
 
-> **注意：** 透過 HFS 3 後台更新外掛時，`public/images/` 會被清空或覆蓋原作者預設圖庫；若要保存，請先將圖片移至 `storage/images/`（或 `storage/daily-images/`）。
+> **注意：** 透過 HFS 3 後台更新外掛時，`public/images/` 會被清空圖庫；若要保存，請先將圖片移至 `storage/images/`（或 `storage/daily-images/`）。
 >
-> **Note:** Updating the plugin via the HFS 3 backend will clear `public/images/` or overwrite the default image library. To preserve your images, please move them to `storage/images/` (or `storage/daily-images/`) beforehand.
+> **Note:** Updating the plugin via the HFS 3 backend will clear the image library in `public/images/`. To preserve your images, please move them to `storage/images/` (or `storage/daily-images/`) beforehand.
 
 HFS 3 桌面桌布輪播（流影）與日影（1~31 日）外掛。
 An HFS 3 plugin for idle desktop wallpaper rotation (**Idle / 流影**) and date-based wallpapers (**Daily 1–31 / 日影**).
@@ -39,8 +39,7 @@ An HFS 3 plugin for idle desktop wallpaper rotation (**Idle / 流影**) and date
 
 # pulo-desktop (v7.0) — English Documentation
 
-> **Note:** Updating the plugin via the HFS 3 backend will clear `public/images/` or overwrite the default image library. To preserve your images, please move them to `storage/images/` (or `storage/daily-images/`) beforehand.
-
+>**Note:** Updating the plugin via the HFS 3 backend will clear the image library in `public/images/`. To preserve your images, please move them to `storage/images/` (or `storage/daily-images/`) beforehand.
 An HFS 3 plugin for idle desktop wallpaper rotation (**Idle / 流影**) and date-based wallpapers (**Daily 1–31 / 日影**).
 
 ## Package Contents
