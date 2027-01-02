@@ -1,0 +1,653 @@
+/* 「流影浮光 — 全主題通用自動測光＋圖片明暗微調版」＋ 日影 1~31 日模式選擇燈箱 */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --pulo-overlay-opacity: 0.45;
+  --pulo-dark-overlay-opacity: 0.72;
+  --pulo-dark-opacity: 0.45;
+}
+
+html:not(.pulo-paused-mode),
+html:not(.pulo-paused-mode) body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  background-color: #000;
+}
+
+html.pulo-paused-mode,
+html.pulo-paused-mode body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+}
+
+html:not(.pulo-paused-mode) ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+html:not(.pulo-paused-mode) ::-webkit-scrollbar-track {
+  background: rgba(15, 17, 21, 0.45);
+}
+
+html:not(.pulo-paused-mode) ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 4px;
+}
+
+html:not(.pulo-paused-mode) ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.42);
+}
+
+.bg-layer {
+  position: fixed;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: cover;
+  opacity: 0;
+  transform: scale(1.08);
+  transition: opacity 2.5s ease-in-out, transform 2.5s ease-in-out;
+  z-index: 0;
+  pointer-events: none;
+}
+
+@media screen and (max-width: 768px) and (pointer: coarse) {
+  .bg-layer {
+    background-size: 100% 100%;
+    background-position: center center;
+  }
+}
+
+#bg-layer-1 {
+  opacity: 0;
+  transform: scale(1);
+}
+
+.bg-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, var(--pulo-overlay-opacity));
+  pointer-events: none;
+  z-index: 1;
+  transition: background-color 0.45s ease, opacity 0.35s ease;
+}
+
+.hfs-custom-dark-mode .bg-overlay {
+  background-color: rgba(0, 0, 0, var(--pulo-dark-overlay-opacity)) !important;
+}
+
+.hfs-custom-dark-mode #root,
+.hfs-custom-dark-mode .app,
+.hfs-custom-dark-mode main {
+  background-color: rgba(0, 0, 0, var(--pulo-dark-opacity)) !important;
+}
+
+html:not(.pulo-paused-mode) #root,
+html:not(.pulo-paused-mode) .app,
+html:not(.pulo-paused-mode) main {
+  position: relative;
+  min-height: 100vh;
+  background: transparent;
+  z-index: 2;
+}
+
+html.pulo-paused-mode #root,
+html.pulo-paused-mode .app,
+html.pulo-paused-mode main {
+  position: relative;
+  min-height: 100vh;
+  z-index: 2;
+}
+
+header, nav, .header, .navbar, .top-bar, [role="banner"], [role="navigation"] {
+  position: relative;
+  z-index: 10;
+}
+
+.pulo-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.08);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  padding: 16px;
+}
+
+.pulo-modal-card {
+  width: 100%;
+  max-width: 430px;
+  max-height: 88vh;
+  background: rgba(24, 26, 31, 0.88);
+  color: #f3f4f6;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, sans-serif;
+  transform: translateZ(0);
+  will-change: transform;
+}
+
+.pulo-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.pulo-modal-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+
+.pulo-modal-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.pulo-modal-env {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pulo-presence-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.35;
+  background: rgba(59, 130, 246, 0.16);
+  color: #bfdbfe;
+  border: 1px solid rgba(96, 165, 250, 0.35);
+}
+
+.pulo-presence-chip.is-baseline {
+  background: rgba(148, 163, 184, 0.14);
+  color: #e2e8f0;
+  border-color: rgba(148, 163, 184, 0.32);
+}
+
+.pulo-presence-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34d399;
+  flex-shrink: 0;
+}
+
+.pulo-presence-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.35;
+  background: rgba(255, 255, 255, 0.08);
+  color: #9ca3af;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.pulo-modal-close {
+  background: transparent;
+  border: none;
+  color: #9ca3af;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.pulo-modal-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.pulo-modal-body {
+  padding: 14px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.pulo-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  margin-top: 4px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border-left: 3px solid #60a5fa;
+}
+
+.pulo-group-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #e5e7eb;
+  letter-spacing: 0.2px;
+}
+
+.pulo-group-role {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.pulo-group-role.is-baseline {
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+
+.pulo-group-role.is-connected {
+  background: rgba(52, 211, 153, 0.16);
+  color: #6ee7b7;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+}
+
+.pulo-field-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+
+.pulo-field-row.pulo-field-active {
+  background: rgba(59, 130, 246, 0.12);
+  border-color: rgba(96, 165, 250, 0.35);
+  contain: layout style;
+}
+
+.pulo-field-label-wrap {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: #d1d5db;
+}
+
+.pulo-field-label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pulo-active-tag {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(59, 130, 246, 0.25);
+  color: #93c5fd;
+  border: 1px solid rgba(96, 165, 250, 0.4);
+}
+
+.pulo-field-badge {
+  font-family: monospace;
+  font-variant-numeric: tabular-nums;
+  background: rgba(255, 255, 255, 0.1);
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: #93c5fd;
+  font-size: 12px;
+  min-width: 42px;
+  text-align: center;
+}
+
+.pulo-field-number {
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 13px;
+}
+
+.pulo-field-range {
+  width: 100%;
+  accent-color: #60a5fa;
+  cursor: pointer;
+  touch-action: pan-x;
+}
+
+.pulo-modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.pulo-btn {
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background 0.2s;
+}
+
+.pulo-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pulo-btn-secondary {
+  background: rgba(255, 255, 255, 0.1);
+  color: #e5e7eb;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.pulo-btn-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.pulo-btn-primary {
+  background: #2563eb;
+  color: #fff;
+}
+
+.pulo-btn-primary:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.pulo-menubar-group,
+.pulo-menubar-group button {
+  white-space: nowrap !important;
+}
+
+.pulo-menubar-group {
+  display: inline-flex !important;
+  align-items: center !important;
+  order: -9999 !important;
+  gap: 3px;
+  margin-left: 0 !important;
+  margin-right: 6px !important;
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+  vertical-align: middle;
+  position: relative;
+  z-index: 30;
+  touch-action: manipulation;
+}
+
+.pulo-menubar-group button,
+.pulo-menubar-toggle-btn {
+  touch-action: manipulation;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pulo-menubar-injected {
+  margin-left: 0 !important;
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+}
+
+.pulo-menubar-subbtn {
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+  min-width: auto !important;
+  font-size: 18px !important;
+  line-height: 1 !important;
+}
+
+#pulo-menubar-stop-btn.is-running-active,
+#pulo-menubar-stop-btn.is-running-active:hover,
+#pulo-menubar-stop-btn.is-running-active:focus,
+#pulo-menubar-stop-btn.is-running-active:active,
+.pulo-menubar-toggle-btn.is-running-active {
+  color: #22c55e !important;
+  border-color: rgba(34, 197, 94, 0.55) !important;
+  background-color: rgba(34, 197, 94, 0.16) !important;
+  text-shadow: 0 0 6px rgba(34, 197, 94, 0.55) !important;
+  font-variant-emoji: text !important;
+}
+
+#pulo-menubar-stop-btn.is-paused-active,
+#pulo-menubar-stop-btn.is-paused-active:hover,
+#pulo-menubar-stop-btn.is-paused-active:focus,
+#pulo-menubar-stop-btn.is-paused-active:active,
+.pulo-menubar-toggle-btn.is-paused-active {
+  color: #ef4444 !important;
+  border-color: rgba(239, 68, 68, 0.65) !important;
+  background-color: rgba(239, 68, 68, 0.18) !important;
+  text-shadow: 0 0 6px rgba(239, 68, 68, 0.55) !important;
+  font-variant-emoji: text !important;
+}
+
+#pulo-menubar-btn.is-hidden-when-paused,
+.pulo-menubar-next-btn.is-hidden-when-paused {
+  display: none !important;
+}
+
+html.pulo-paused-mode .bg-layer {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transition: opacity 2.5s ease-in-out, transform 2.5s ease-in-out, visibility 0s linear 2.5s !important;
+}
+
+html.pulo-paused-mode .bg-overlay {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transition: opacity 2.5s ease-in-out, background-color 2.5s ease-in-out, visibility 0s linear 2.5s !important;
+}
+
+html.pulo-slider-dragging .bg-overlay {
+  transition: none !important;
+}
+
+/* 模式選擇燈箱（長按主按鈕開啟） */
+.pulo-mode-picker-card {
+  max-width: 390px;
+  background: rgba(24, 26, 31, 0.95);
+  border-color: rgba(251, 146, 60, 0.35);
+}
+
+.pulo-mode-picker-card .pulo-modal-header {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 12px 44px;
+}
+
+.pulo-mode-picker-card .pulo-modal-title-wrap {
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.pulo-mode-picker-card .pulo-modal-close {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.pulo-mode-picker-title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  text-align: center;
+}
+
+.pulo-mode-title-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fb923c;
+  font-size: 15px;
+  line-height: 1;
+  text-shadow: 0 0 10px rgba(251, 146, 60, 0.55);
+  flex-shrink: 0;
+}
+
+.pulo-mode-title-short {
+  display: none;
+}
+
+.pulo-modal-backdrop.is-compact-title .pulo-mode-title-full {
+  display: none;
+}
+
+.pulo-modal-backdrop.is-compact-title .pulo-mode-title-short {
+  display: inline;
+}
+
+@media (max-width: 420px) {
+  .pulo-mode-title-full {
+    display: none;
+  }
+  .pulo-mode-title-short {
+    display: inline;
+  }
+}
+
+.pulo-mode-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pulo-mode-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f3f4f6;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.pulo-mode-option:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.pulo-mode-option.is-active {
+  border-color: rgba(96, 165, 250, 0.85);
+  background: rgba(37, 99, 235, 0.28);
+}
+
+.pulo-mode-sub {
+  font-size: 12px;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+.pulo-mode-check {
+  font-size: 15px;
+  font-weight: 700;
+  color: #60a5fa;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .pulo-modal-card {
+    background: rgba(24, 26, 31, 0.94);
+  }
+  .pulo-modal-backdrop {
+    background: rgba(0, 0, 0, 0.35);
+  }
+}
+
+
+/* 點擊主區水波盪漾特效 */
+#pulo-ripple-layer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 998; /* 介於背景圖與前景介面之間，若想讓文字上也能看到波紋可改成 9998 */
+}
+
+.pulo-ripple {
+  position: absolute;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  pointer-events: none;
+  /* 雙層柔和光暈：內圈亮光 + 外圈水波折射感 */
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    0 0 18px rgba(255, 255, 255, 0.35),
+    inset 0 0 14px rgba(255, 255, 255, 0.25);
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(255, 255, 255, 0.04) 45%,
+    rgba(255, 255, 255, 0) 72%
+  );
+  animation: pulo-ripple-expand 1.35s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.pulo-ripple.is-secondary {
+  border-width: 1.5px;
+  border-color: rgba(255, 255, 255, 0.35);
+  animation-duration: 1.65s;
+  animation-delay: 0.14s;
+}
+
+@keyframes pulo-ripple-expand {
+  0% {
+    width: 14px;
+    height: 14px;
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 0.85;
+  }
+  100% {
+    width: 224px;
+    height: 224px;
+    transform: translate(-50%, -50%) scale(1.25);
+    opacity: 0;
+  }
+}
+
+html.pulo-paused-mode #pulo-ripple-layer {
+  display: none;
+}
